@@ -16,15 +16,25 @@ export default function Auth() {
   }, [user, navigate]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="max-w-md w-full space-y-8 p-8 bg-white rounded-lg shadow">
+    <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="max-w-md w-full space-y-8 p-8 bg-card rounded-lg shadow-lg">
         <div className="text-center">
-          <h2 className="mt-6 text-3xl font-bold text-gray-900">Welcome</h2>
-          <p className="mt-2 text-sm text-gray-600">Sign in to start chatting</p>
+          <h2 className="mt-6 text-3xl font-bold text-foreground">Welcome to ChatBox</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Sign in to start chatting</p>
         </div>
         <SupabaseAuth 
           supabaseClient={supabase}
-          appearance={{ theme: ThemeSupa }}
+          appearance={{ 
+            theme: ThemeSupa,
+            variables: {
+              default: {
+                colors: {
+                  brand: 'rgb(var(--primary))',
+                  brandAccent: 'rgb(var(--primary))',
+                }
+              }
+            }
+          }}
           providers={[]}
           theme="light"
         />
