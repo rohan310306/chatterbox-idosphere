@@ -6,12 +6,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 interface Message {
   id: string;
   content: string;
   user_id: string;
   created_at: string;
+  profiles: {
+    username: string;
+    avatar_url: string;
+  };
 }
 
 const Index = () => {
@@ -20,13 +25,19 @@ const Index = () => {
   const [newMessage, setNewMessage] = useState("");
   const queryClient = useQueryClient();
 
-  // Fetch messages
+  // Fetch messages with profile information
   const { data: messages = [] } = useQuery({
     queryKey: ['messages'],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('messages')
-        .select('*')
+        .select(`
+          *,
+          profiles (
+            username,
+            avatar_url
+          )
+        `)
         .order('created_at', { ascending: true });
       
       if (error) throw error;
@@ -92,7 +103,17 @@ const Index = () => {
     <div className="min-h-screen p-4">
       <div className="max-w-4xl mx-auto">
         <div className="flex justify-between items-center mb-8">
-          <h1 className="text-2xl font-bold">Welcome, {user?.email}</h1>
+          <div className="flex items-center gap-3">
+            <Avatar>
+              <AvatarImage src={user?.user_metadata?.avatar_url} />
+              <AvatarFallback>{user?.email?.[0].toUpperCase()}</AvatarFallback>
+            </Avatar>
+            <div>
+              <h1 className="text-2xl font-bold">
+                {user?.user_metadata?.username || user?.email}
+              </h1>
+            </div>
+          </div>
           <Button variant="outline" onClick={handleSignOut}>
             Sign Out
           </Button>
@@ -104,13 +125,34 @@ const Index = () => {
               {messages.map((message) => (
                 <div
                   key={message.id}
-                  className={`p-3 rounded-lg ${
-                    message.user_id === user?.id
-                      ? "bg-primary text-primary-foreground ml-auto"
-                      : "bg-muted"
-                  } max-w-[80%] break-words`}
+                  className={`flex items-start gap-3 ${
+                    message.user_id === user?.id ? "flex-row-reverse" : ""
+                  }`}
                 >
-                  {message.content}
+                  <Avatar className="mt-1">
+                    <AvatarImage src={message.profiles?.avatar_url} />
+                    <AvatarFallback>
+                      {message.profiles?.username?.[0]?.toUpperCase() || 'U'}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div
+                    className={`flex flex-col ${
+                      message.user_id === user?.id ? "items-end" : ""
+                    }`}
+                  >
+                    <span className="text-sm text-muted-foreground mb-1">
+                      {message.profiles?.username || "Anonymous"}
+                    </span>
+                    <div
+                      className={`p-3 rounded-lg ${
+                        message.user_id === user?.id
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted"
+                      } max-w-[80%] break-words`}
+                    >
+                      {message.content}
+                    </div>
+                  </div>
                 </div>
               ))}
             </div>
