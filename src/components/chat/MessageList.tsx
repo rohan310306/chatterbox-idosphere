@@ -7,6 +7,7 @@ interface Message {
   user_id: string;
   created_at: string;
   status: string;
+  file_url: string | null;  // Added this field
   profiles: {
     username: string;
     avatar_url: string;

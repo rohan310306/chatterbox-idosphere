@@ -10,6 +10,7 @@ import { StoryViewer } from "@/components/stories/StoryViewer";
 import { StoryUploader } from "@/components/stories/StoryUploader";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";  // Added this import
 
 interface Message {
   id: string;
