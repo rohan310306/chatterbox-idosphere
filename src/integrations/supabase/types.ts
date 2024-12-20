@@ -14,18 +14,21 @@ export type Database = {
           content: string
           created_at: string
           id: string
+          status: string | null
           user_id: string
         }
         Insert: {
           content: string
           created_at?: string
           id?: string
+          status?: string | null
           user_id: string
         }
         Update: {
           content?: string
           created_at?: string
           id?: string
+          status?: string | null
           user_id?: string
         }
         Relationships: [
@@ -43,6 +46,7 @@ export type Database = {
           avatar_url: string | null
           created_at: string
           id: string
+          last_seen: string | null
           updated_at: string
           username: string | null
         }
@@ -50,6 +54,7 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string
           id: string
+          last_seen?: string | null
           updated_at?: string
           username?: string | null
         }
@@ -57,6 +62,7 @@ export type Database = {
           avatar_url?: string | null
           created_at?: string
           id?: string
+          last_seen?: string | null
           updated_at?: string
           username?: string | null
         }

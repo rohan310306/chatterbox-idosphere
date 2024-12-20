@@ -7,15 +7,18 @@ import { useToast } from "@/components/ui/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { format } from "date-fns";
 
 interface Message {
   id: string;
   content: string;
   user_id: string;
   created_at: string;
+  status: string;
   profiles: {
     username: string;
     avatar_url: string;
+    last_seen: string;
   };
 }
 
@@ -24,6 +27,23 @@ const Index = () => {
   const { toast } = useToast();
   const [newMessage, setNewMessage] = useState("");
   const queryClient = useQueryClient();
+
+  // Update user's last seen
+  useEffect(() => {
+    const updateLastSeen = async () => {
+      if (user) {
+        await supabase
+          .from('profiles')
+          .update({ last_seen: new Date().toISOString() })
+          .eq('id', user.id);
+      }
+    };
+
+    const interval = setInterval(updateLastSeen, 30000); // Update every 30 seconds
+    updateLastSeen(); // Initial update
+
+    return () => clearInterval(interval);
+  }, [user]);
 
   // Fetch messages with profile information
   const { data: messages = [] } = useQuery({
@@ -35,7 +55,8 @@ const Index = () => {
           *,
           profiles (
             username,
-            avatar_url
+            avatar_url,
+            last_seen
           )
         `)
         .order('created_at', { ascending: true });
@@ -50,7 +71,7 @@ const Index = () => {
     mutationFn: async (content: string) => {
       const { error } = await supabase
         .from('messages')
-        .insert([{ content, user_id: user?.id }]);
+        .insert([{ content, user_id: user?.id, status: 'sent' }]);
       
       if (error) throw error;
     },
@@ -67,7 +88,7 @@ const Index = () => {
     },
   });
 
-  // Subscribe to new messages
+  // Subscribe to new messages and status updates
   useEffect(() => {
     const channel = supabase
       .channel('schema-db-changes')
@@ -97,6 +118,18 @@ const Index = () => {
     e.preventDefault();
     if (!newMessage.trim()) return;
     sendMessage(newMessage);
+  };
+
+  const getOnlineStatus = (lastSeen: string | null) => {
+    if (!lastSeen) return "Offline";
+    const lastSeenDate = new Date(lastSeen);
+    const now = new Date();
+    const diff = now.getTime() - lastSeenDate.getTime();
+    const minutes = Math.floor(diff / 60000);
+    
+    if (minutes < 1) return "Online";
+    if (minutes < 60) return `Last seen ${minutes} min ago`;
+    return `Last seen ${format(lastSeenDate, 'h:mm a')}`;
   };
 
   return (
@@ -129,12 +162,17 @@ const Index = () => {
                     message.user_id === user?.id ? "flex-row-reverse" : ""
                   }`}
                 >
-                  <Avatar className="mt-1">
-                    <AvatarImage src={message.profiles?.avatar_url} />
-                    <AvatarFallback>
-                      {message.profiles?.username?.[0]?.toUpperCase() || 'U'}
-                    </AvatarFallback>
-                  </Avatar>
+                  <div className="flex flex-col items-center">
+                    <Avatar className="mt-1">
+                      <AvatarImage src={message.profiles?.avatar_url} />
+                      <AvatarFallback>
+                        {message.profiles?.username?.[0]?.toUpperCase() || 'U'}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="text-xs text-muted-foreground mt-1">
+                      {getOnlineStatus(message.profiles?.last_seen)}
+                    </span>
+                  </div>
                   <div
                     className={`flex flex-col ${
                       message.user_id === user?.id ? "items-end" : ""
@@ -151,6 +189,16 @@ const Index = () => {
                       } max-w-[80%] break-words`}
                     >
                       {message.content}
+                      <div className="flex items-center justify-end gap-1 mt-1">
+                        <span className="text-xs opacity-70">
+                          {format(new Date(message.created_at), 'h:mm a')}
+                        </span>
+                        {message.user_id === user?.id && (
+                          <span className="text-xs opacity-70">
+                            {message.status === 'sent' ? '✓' : '✓✓'}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
