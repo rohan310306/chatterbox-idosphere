@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { User } from "@supabase/supabase-js";
-import { Pencil } from "lucide-react";
+import { Pencil, MapPin, Globe, Phone } from "lucide-react";
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,13 +17,22 @@ export const UserHeader = ({ user, onSignOut }: UserHeaderProps) => {
   const [isEditing, setIsEditing] = useState(false);
   const [username, setUsername] = useState(user?.user_metadata?.username || "");
   const [bio, setBio] = useState("");
+  const [location, setLocation] = useState("");
+  const [website, setWebsite] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
   const { toast } = useToast();
 
   const handleUpdateProfile = async () => {
     try {
       const { error } = await supabase
         .from('profiles')
-        .update({ username, bio })
+        .update({ 
+          username, 
+          bio,
+          location,
+          website,
+          phone_number: phoneNumber
+        })
         .eq('id', user?.id);
 
       if (error) throw error;
@@ -48,24 +57,69 @@ export const UserHeader = ({ user, onSignOut }: UserHeaderProps) => {
 
   return (
     <div className="flex flex-col gap-4 mb-8">
-      <div className="flex justify-between items-center">
-        <div className="flex items-center gap-3">
-          <Avatar className="h-16 w-16">
+      <div className="flex justify-between items-start">
+        <div className="flex items-start gap-4">
+          <Avatar className="h-20 w-20">
             <AvatarImage src={user?.user_metadata?.avatar_url} />
             <AvatarFallback>{user?.email?.[0].toUpperCase()}</AvatarFallback>
           </Avatar>
-          <div>
+          <div className="flex flex-col gap-1">
             {isEditing ? (
-              <Input
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Username"
-                className="mb-2"
-              />
+              <>
+                <Input
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="Username"
+                  className="mb-2"
+                />
+                <Input
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  placeholder="Location"
+                  className="mb-2"
+                  prefix={<MapPin className="h-4 w-4 text-muted-foreground" />}
+                />
+                <Input
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                  placeholder="Website"
+                  className="mb-2"
+                  prefix={<Globe className="h-4 w-4 text-muted-foreground" />}
+                />
+                <Input
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  placeholder="Phone Number"
+                  className="mb-2"
+                  prefix={<Phone className="h-4 w-4 text-muted-foreground" />}
+                />
+              </>
             ) : (
-              <h1 className="text-2xl font-bold">
-                {user?.user_metadata?.username || user?.email}
-              </h1>
+              <>
+                <h1 className="text-2xl font-bold">
+                  {user?.user_metadata?.username || user?.email}
+                </h1>
+                {location && (
+                  <div className="flex items-center gap-1 text-muted-foreground">
+                    <MapPin className="h-4 w-4" />
+                    <span>{location}</span>
+                  </div>
+                )}
+                {website && (
+                  <div className="flex items-center gap-1 text-muted-foreground">
+                    <Globe className="h-4 w-4" />
+                    <a href={website} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                      {website}
+                    </a>
+                  </div>
+                )}
+                {phoneNumber && (
+                  <div className="flex items-center gap-1 text-muted-foreground">
+                    <Phone className="h-4 w-4" />
+                    <span>{phoneNumber}</span>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>

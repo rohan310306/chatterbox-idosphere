@@ -10,7 +10,8 @@ import { StoryViewer } from "@/components/stories/StoryViewer";
 import { StoryUploader } from "@/components/stories/StoryUploader";
 import { Input } from "@/components/ui/input";
 import { Search } from "lucide-react";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";  // Added this import
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { VoiceCall } from "@/components/chat/VoiceCall";
 
 interface Message {
   id: string;
@@ -31,22 +32,38 @@ const Index = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 
-  // Update user's last seen
+  // Update user's online status and last seen
   useEffect(() => {
-    const updateLastSeen = async () => {
+    const updatePresence = async () => {
       if (user) {
         await supabase
           .from('profiles')
-          .update({ last_seen: new Date().toISOString() })
+          .update({ 
+            last_seen: new Date().toISOString(),
+            is_online: true 
+          })
           .eq('id', user.id);
       }
     };
 
-    const interval = setInterval(updateLastSeen, 30000);
-    updateLastSeen();
+    const interval = setInterval(updatePresence, 30000);
+    updatePresence();
 
-    return () => clearInterval(interval);
+    // Set offline status when component unmounts
+    return () => {
+      clearInterval(interval);
+      if (user) {
+        supabase
+          .from('profiles')
+          .update({ 
+            last_seen: new Date().toISOString(),
+            is_online: false 
+          })
+          .eq('id', user.id);
+      }
+    };
   }, [user]);
 
   // Search users
@@ -56,7 +73,7 @@ const Index = () => {
       if (!searchQuery) return [];
       const { data, error } = await supabase
         .from('profiles')
-        .select('username, avatar_url, id')
+        .select('username, avatar_url, id, is_online, last_seen')
         .ilike('username', `%${searchQuery}%`)
         .limit(5);
       
@@ -139,10 +156,6 @@ const Index = () => {
     await supabase.auth.signOut();
   };
 
-  const handleSendMessage = (content: string, fileUrl?: string) => {
-    sendMessage({ content, fileUrl });
-  };
-
   return (
     <div className="min-h-screen p-4 bg-background">
       <div className="max-w-4xl mx-auto">
@@ -161,12 +174,26 @@ const Index = () => {
           {searchResults && searchResults.length > 0 && (
             <div className="mt-2 p-2 bg-background border rounded-lg shadow-lg">
               {searchResults.map((profile) => (
-                <div key={profile.id} className="flex items-center gap-2 p-2 hover:bg-muted rounded">
-                  <Avatar>
-                    <AvatarImage src={profile.avatar_url} />
-                    <AvatarFallback>{profile.username?.[0]?.toUpperCase()}</AvatarFallback>
-                  </Avatar>
-                  <span>{profile.username}</span>
+                <div 
+                  key={profile.id} 
+                  className="flex items-center justify-between p-2 hover:bg-muted rounded cursor-pointer"
+                  onClick={() => setSelectedUserId(profile.id)}
+                >
+                  <div className="flex items-center gap-2">
+                    <Avatar>
+                      <AvatarImage src={profile.avatar_url} />
+                      <AvatarFallback>{profile.username?.[0]?.toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex flex-col">
+                      <span>{profile.username}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {profile.is_online ? 'Online' : `Last seen ${new Date(profile.last_seen).toLocaleString()}`}
+                      </span>
+                    </div>
+                  </div>
+                  {selectedUserId === profile.id && user && (
+                    <VoiceCall receiverId={profile.id} currentUserId={user.id} />
+                  )}
                 </div>
               ))}
             </div>

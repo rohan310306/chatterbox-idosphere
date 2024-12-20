@@ -9,6 +9,51 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      calls: {
+        Row: {
+          caller_id: string | null
+          ended_at: string | null
+          id: string
+          receiver_id: string | null
+          room_id: string | null
+          started_at: string | null
+          status: string | null
+        }
+        Insert: {
+          caller_id?: string | null
+          ended_at?: string | null
+          id?: string
+          receiver_id?: string | null
+          room_id?: string | null
+          started_at?: string | null
+          status?: string | null
+        }
+        Update: {
+          caller_id?: string | null
+          ended_at?: string | null
+          id?: string
+          receiver_id?: string | null
+          room_id?: string | null
+          started_at?: string | null
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calls_caller_id_fkey"
+            columns: ["caller_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calls_receiver_id_fkey"
+            columns: ["receiver_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           content: string
@@ -50,27 +95,39 @@ export type Database = {
           bio: string | null
           created_at: string
           id: string
+          is_online: boolean | null
           last_seen: string | null
+          location: string | null
+          phone_number: string | null
           updated_at: string
           username: string | null
+          website: string | null
         }
         Insert: {
           avatar_url?: string | null
           bio?: string | null
           created_at?: string
           id: string
+          is_online?: boolean | null
           last_seen?: string | null
+          location?: string | null
+          phone_number?: string | null
           updated_at?: string
           username?: string | null
+          website?: string | null
         }
         Update: {
           avatar_url?: string | null
           bio?: string | null
           created_at?: string
           id?: string
+          is_online?: boolean | null
           last_seen?: string | null
+          location?: string | null
+          phone_number?: string | null
           updated_at?: string
           username?: string | null
+          website?: string | null
         }
         Relationships: []
       }
