@@ -6,6 +6,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { UserHeader } from "@/components/chat/UserHeader";
 import { MessageList } from "@/components/chat/MessageList";
 import { MessageInput } from "@/components/chat/MessageInput";
+import { StoryViewer } from "@/components/stories/StoryViewer";
+import { StoryUploader } from "@/components/stories/StoryUploader";
 
 interface Message {
   id: string;
@@ -114,6 +116,8 @@ const Index = () => {
     <div className="min-h-screen p-4">
       <div className="max-w-4xl mx-auto">
         <UserHeader user={user} onSignOut={handleSignOut} />
+        <StoryUploader />
+        <StoryViewer />
         <div className="border rounded-lg p-4 bg-background">
           <MessageList messages={messages} currentUserId={user?.id} />
           <MessageInput onSendMessage={sendMessage} />
