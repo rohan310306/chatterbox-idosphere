@@ -156,6 +156,10 @@ const Index = () => {
     await supabase.auth.signOut();
   };
 
+  const handleSendMessage = ({ content, fileUrl }: { content: string; fileUrl?: string }) => {
+    sendMessage({ content, fileUrl });
+  };
+
   return (
     <div className="min-h-screen p-4 bg-background">
       <div className="max-w-4xl mx-auto">

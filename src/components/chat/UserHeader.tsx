@@ -72,27 +72,30 @@ export const UserHeader = ({ user, onSignOut }: UserHeaderProps) => {
                   placeholder="Username"
                   className="mb-2"
                 />
-                <Input
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  placeholder="Location"
-                  className="mb-2"
-                  prefix={<MapPin className="h-4 w-4 text-muted-foreground" />}
-                />
-                <Input
-                  value={website}
-                  onChange={(e) => setWebsite(e.target.value)}
-                  placeholder="Website"
-                  className="mb-2"
-                  prefix={<Globe className="h-4 w-4 text-muted-foreground" />}
-                />
-                <Input
-                  value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
-                  placeholder="Phone Number"
-                  className="mb-2"
-                  prefix={<Phone className="h-4 w-4 text-muted-foreground" />}
-                />
+                <div className="flex items-center gap-2 mb-2">
+                  <MapPin className="h-4 w-4 text-muted-foreground" />
+                  <Input
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    placeholder="Location"
+                  />
+                </div>
+                <div className="flex items-center gap-2 mb-2">
+                  <Globe className="h-4 w-4 text-muted-foreground" />
+                  <Input
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                    placeholder="Website"
+                  />
+                </div>
+                <div className="flex items-center gap-2 mb-2">
+                  <Phone className="h-4 w-4 text-muted-foreground" />
+                  <Input
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value)}
+                    placeholder="Phone Number"
+                  />
+                </div>
               </>
             ) : (
               <>
