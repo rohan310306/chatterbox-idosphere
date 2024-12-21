@@ -4,6 +4,7 @@ import { MessageStatus } from "./MessageStatus";
 import { FileIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { decryptMessage } from "@/utils/encryption";
+import { supabase } from "@/integrations/supabase/client";
 
 interface MessageItemProps {
   message: {
@@ -27,8 +28,8 @@ interface MessageItemProps {
 
 export const MessageItem = ({ message, currentUserId, privateKey }: MessageItemProps) => {
   const [decryptedContent, setDecryptedContent] = useState<string | null>(null);
+  const [fileUrl, setFileUrl] = useState<string | null>(null);
   const isOwnMessage = message.user_id === currentUserId;
-  const isImage = message.file_url?.match(/\.(jpg|jpeg|png|gif|webp)$/i);
 
   useEffect(() => {
     const decryptMessageContent = async () => {
@@ -43,10 +44,26 @@ export const MessageItem = ({ message, currentUserId, privateKey }: MessageItemP
       }
     };
 
+    const getFileUrl = async () => {
+      if (message.file_url) {
+        try {
+          const { data } = supabase.storage
+            .from('chat-attachments')
+            .getPublicUrl(message.file_url.split('/').pop() || '');
+          
+          setFileUrl(data.publicUrl);
+        } catch (error) {
+          console.error('Failed to get file URL:', error);
+        }
+      }
+    };
+
     decryptMessageContent();
-  }, [message.encrypted_content, privateKey]);
+    getFileUrl();
+  }, [message.encrypted_content, message.file_url, privateKey]);
 
   const displayContent = decryptedContent || message.content;
+  const isImage = fileUrl?.match(/\.(jpg|jpeg|png|gif|webp)$/i);
 
   return (
     <div
@@ -78,25 +95,29 @@ export const MessageItem = ({ message, currentUserId, privateKey }: MessageItemP
               : "bg-muted"
           } max-w-[80%] break-words`}
         >
-          {message.file_url ? (
+          {fileUrl && (
             isImage ? (
               <img
-                src={message.file_url}
+                src={fileUrl}
                 alt="Shared image"
-                className="max-w-full rounded-lg mb-2"
+                className="max-w-full rounded-lg mb-2 max-h-[300px] object-contain"
+                onError={(e) => {
+                  console.error('Image failed to load:', fileUrl);
+                  e.currentTarget.style.display = 'none';
+                }}
               />
             ) : (
               <a
-                href={message.file_url}
+                href={fileUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-2 text-blue-500 hover:text-blue-600"
               >
                 <FileIcon className="h-4 w-4" />
-                Attachment
+                Download Attachment
               </a>
             )
-          ) : null}
+          )}
           {displayContent}
           {isOwnMessage && (
             <MessageStatus status={message.status} timestamp={message.created_at} />
