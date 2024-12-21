@@ -5,21 +5,40 @@ import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useState } from "react";
 import { useToast } from "@/components/ui/use-toast";
 import { encryptMessage, generateKeyPair } from "@/utils/encryption";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ArrowLeft, Phone, Video } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { OnlineStatus } from "./OnlineStatus";
 
 interface ChatContainerProps {
   currentUserId: string | undefined;
-  selectedGroupId?: string;
+  selectedUserId: string;
+  onBack?: () => void;
 }
 
-export const ChatContainer = ({ currentUserId, selectedGroupId }: ChatContainerProps) => {
+export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatContainerProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [privateKey, setPrivateKey] = useState<CryptoKey>();
 
-  const { data: messages = [] } = useQuery({
-    queryKey: ['messages', selectedGroupId],
+  const { data: selectedUser } = useQuery({
+    queryKey: ['user', selectedUserId],
     queryFn: async () => {
-      const query = supabase
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('username, avatar_url, last_seen')
+        .eq('id', selectedUserId)
+        .single();
+      
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: messages = [] } = useQuery({
+    queryKey: ['messages', selectedUserId],
+    queryFn: async () => {
+      const { data, error } = await supabase
         .from('messages')
         .select(`
           *,
@@ -29,13 +48,9 @@ export const ChatContainer = ({ currentUserId, selectedGroupId }: ChatContainerP
             last_seen
           )
         `)
+        .or(`user_id.eq.${currentUserId},user_id.eq.${selectedUserId}`)
         .order('created_at', { ascending: true });
 
-      if (selectedGroupId) {
-        query.eq('group_id', selectedGroupId);
-      }
-
-      const { data, error } = await query;
       if (error) throw error;
       return data;
     },
@@ -56,8 +71,7 @@ export const ChatContainer = ({ currentUserId, selectedGroupId }: ChatContainerP
           public_key: publicKey,
           user_id: currentUserId,
           status: 'sent',
-          file_url: params.fileUrl,
-          group_id: selectedGroupId
+          file_url: params.fileUrl
         }]);
       
       if (error) throw error;
@@ -95,18 +109,48 @@ export const ChatContainer = ({ currentUserId, selectedGroupId }: ChatContainerP
     };
   }, [queryClient]);
 
-  const handleSendMessage = (content: string, fileUrl?: string) => {
-    sendMessage({ content, fileUrl });
-  };
-
   return (
-    <div className="border rounded-lg bg-background overflow-hidden">
-      <MessageList 
-        messages={messages} 
-        currentUserId={currentUserId} 
-        privateKey={privateKey}
-      />
-      <MessageInput onSendMessage={handleSendMessage} />
+    <div className="flex flex-col h-full">
+      {/* Chat Header */}
+      <div className="border-b p-4 flex items-center gap-4">
+        {onBack && (
+          <Button variant="ghost" size="icon" onClick={onBack}>
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+        )}
+        {selectedUser && (
+          <>
+            <Avatar>
+              <AvatarImage src={selectedUser.avatar_url} />
+              <AvatarFallback>{selectedUser.username?.[0]?.toUpperCase()}</AvatarFallback>
+            </Avatar>
+            <div className="flex-1">
+              <h2 className="font-semibold">{selectedUser.username}</h2>
+              <OnlineStatus lastSeen={selectedUser.last_seen} />
+            </div>
+            <div className="flex gap-2">
+              <Button variant="ghost" size="icon">
+                <Phone className="h-5 w-5" />
+              </Button>
+              <Button variant="ghost" size="icon">
+                <Video className="h-5 w-5" />
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Messages */}
+      <div className="flex-1 overflow-hidden">
+        <MessageList 
+          messages={messages} 
+          currentUserId={currentUserId} 
+          privateKey={privateKey}
+        />
+      </div>
+
+      {/* Message Input */}
+      <MessageInput onSendMessage={(content, fileUrl) => sendMessage({ content, fileUrl })} />
     </div>
   );
 };
