@@ -41,20 +41,20 @@ export const ChatContainer = ({ currentUserId, selectedGroupId }: ChatContainerP
   });
 
   const { mutate: sendMessage } = useMutation({
-    mutationFn: async ({ content, fileUrl }: { content: string; fileUrl?: string }) => {
+    mutationFn: async (params: { content: string; fileUrl?: string }) => {
       // Generate key pair for E2E encryption
       const { publicKey, privateKey } = await generateKeyPair();
-      const encryptedContent = await encryptMessage(content, publicKey);
+      const encryptedContent = await encryptMessage(params.content, publicKey);
 
       const { error } = await supabase
         .from('messages')
         .insert([{ 
-          content, 
+          content: params.content, 
           encrypted_content: encryptedContent,
           public_key: publicKey,
           user_id: currentUserId, 
           status: 'sent',
-          file_url: fileUrl,
+          file_url: params.fileUrl,
           group_id: selectedGroupId
         }]);
       
@@ -93,10 +93,14 @@ export const ChatContainer = ({ currentUserId, selectedGroupId }: ChatContainerP
     };
   }, [queryClient]);
 
+  const handleSendMessage = (content: string, fileUrl?: string) => {
+    sendMessage({ content, fileUrl });
+  };
+
   return (
     <div className="border rounded-lg bg-background overflow-hidden">
       <MessageList messages={messages} currentUserId={currentUserId} />
-      <MessageInput onSendMessage={sendMessage} />
+      <MessageInput onSendMessage={handleSendMessage} />
     </div>
   );
 };

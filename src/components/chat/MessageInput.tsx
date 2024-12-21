@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/components/ui/use-toast";
 
 interface MessageInputProps {
-  onSendMessage: ({ content, fileUrl }: { content: string; fileUrl?: string }) => void;
+  onSendMessage: (content: string, fileUrl?: string) => void;
 }
 
 export const MessageInput = ({ onSendMessage }: MessageInputProps) => {
@@ -17,7 +17,7 @@ export const MessageInput = ({ onSendMessage }: MessageInputProps) => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newMessage.trim()) return;
-    onSendMessage({ content: newMessage });
+    onSendMessage(newMessage);
     setNewMessage("");
   };
 
@@ -40,7 +40,7 @@ export const MessageInput = ({ onSendMessage }: MessageInputProps) => {
         .from('chat-attachments')
         .getPublicUrl(filePath);
 
-      onSendMessage({ content: "", fileUrl: publicUrl });
+      onSendMessage("", publicUrl);
       toast({
         title: "Success",
         description: "File uploaded successfully!",
