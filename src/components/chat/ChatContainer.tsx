@@ -2,7 +2,7 @@ import { MessageList } from "./MessageList";
 import { MessageInput } from "./MessageInput";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useToast } from "@/components/ui/use-toast";
 import { encryptMessage, generateKeyPair } from "@/utils/encryption";
 
@@ -14,6 +14,7 @@ interface ChatContainerProps {
 export const ChatContainer = ({ currentUserId, selectedGroupId }: ChatContainerProps) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [privateKey, setPrivateKey] = useState<CryptoKey>();
 
   const { data: messages = [] } = useQuery({
     queryKey: ['messages', selectedGroupId],
@@ -42,17 +43,18 @@ export const ChatContainer = ({ currentUserId, selectedGroupId }: ChatContainerP
 
   const { mutate: sendMessage } = useMutation({
     mutationFn: async (params: { content: string; fileUrl?: string }) => {
-      // Generate key pair for E2E encryption
       const { publicKey, privateKey } = await generateKeyPair();
+      setPrivateKey(privateKey);
+      
       const encryptedContent = await encryptMessage(params.content, publicKey);
 
       const { error } = await supabase
         .from('messages')
         .insert([{ 
-          content: params.content, 
+          content: params.content,
           encrypted_content: encryptedContent,
           public_key: publicKey,
-          user_id: currentUserId, 
+          user_id: currentUserId,
           status: 'sent',
           file_url: params.fileUrl,
           group_id: selectedGroupId
@@ -99,7 +101,11 @@ export const ChatContainer = ({ currentUserId, selectedGroupId }: ChatContainerP
 
   return (
     <div className="border rounded-lg bg-background overflow-hidden">
-      <MessageList messages={messages} currentUserId={currentUserId} />
+      <MessageList 
+        messages={messages} 
+        currentUserId={currentUserId} 
+        privateKey={privateKey}
+      />
       <MessageInput onSendMessage={handleSendMessage} />
     </div>
   );

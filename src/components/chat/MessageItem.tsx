@@ -1,12 +1,16 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { OnlineStatus } from "./OnlineStatus";
 import { MessageStatus } from "./MessageStatus";
-import { FileIcon, ImageIcon } from "lucide-react";
+import { FileIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import { decryptMessage } from "@/utils/encryption";
 
 interface MessageItemProps {
   message: {
     id: string;
     content: string;
+    encrypted_content: string | null;
+    public_key: string | null;
     user_id: string;
     created_at: string;
     status: string;
@@ -18,11 +22,31 @@ interface MessageItemProps {
     };
   };
   currentUserId: string | undefined;
+  privateKey?: CryptoKey;
 }
 
-export const MessageItem = ({ message, currentUserId }: MessageItemProps) => {
+export const MessageItem = ({ message, currentUserId, privateKey }: MessageItemProps) => {
+  const [decryptedContent, setDecryptedContent] = useState<string | null>(null);
   const isOwnMessage = message.user_id === currentUserId;
   const isImage = message.file_url?.match(/\.(jpg|jpeg|png|gif|webp)$/i);
+
+  useEffect(() => {
+    const decryptMessageContent = async () => {
+      if (message.encrypted_content && privateKey) {
+        try {
+          const decrypted = await decryptMessage(message.encrypted_content, privateKey);
+          setDecryptedContent(decrypted);
+        } catch (error) {
+          console.error('Failed to decrypt message:', error);
+          setDecryptedContent('Unable to decrypt message');
+        }
+      }
+    };
+
+    decryptMessageContent();
+  }, [message.encrypted_content, privateKey]);
+
+  const displayContent = decryptedContent || message.content;
 
   return (
     <div
@@ -73,7 +97,7 @@ export const MessageItem = ({ message, currentUserId }: MessageItemProps) => {
               </a>
             )
           ) : null}
-          {message.content}
+          {displayContent}
           {isOwnMessage && (
             <MessageStatus status={message.status} timestamp={message.created_at} />
           )}
