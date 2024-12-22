@@ -43,11 +43,10 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
       
       const { error } = await supabase
         .from('contacts')
-        .insert([
-          { user_id: currentUserId, contact_id: selectedUserId }
-        ])
-        .select()
-        .maybeSingle();
+        .upsert(
+          { user_id: currentUserId, contact_id: selectedUserId },
+          { onConflict: 'user_id,contact_id' }
+        );
 
       if (error && !error.message.includes('duplicate')) {
         console.error('Error creating contact:', error);
@@ -62,7 +61,7 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
     createContact();
   }, [currentUserId, selectedUserId, toast]);
 
-  // Fetch messages with simplified query
+  // Fetch messages
   const { data: messages = [] } = useQuery({
     queryKey: ['messages', selectedUserId, currentUserId],
     queryFn: async () => {
@@ -78,8 +77,8 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
             last_seen
           )
         `)
-        .or(`user_id.eq.${currentUserId},user_id.eq.${selectedUserId}`)
         .is('group_id', null)
+        .in('user_id', [currentUserId, selectedUserId])
         .order('created_at', { ascending: true });
 
       if (error) {
@@ -107,7 +106,7 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
           event: '*',
           schema: 'public',
           table: 'messages',
-          filter: `user_id=eq.${currentUserId},user_id=eq.${selectedUserId}`
+          filter: `user_id=in.(${currentUserId},${selectedUserId})`
         },
         () => {
           queryClient.invalidateQueries({ queryKey: ['messages'] });
