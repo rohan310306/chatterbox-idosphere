@@ -1,6 +1,6 @@
 import { MessageList } from "./MessageList";
 import { MessageInput } from "./MessageInput";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -17,6 +17,7 @@ interface ChatContainerProps {
 
 export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatContainerProps) => {
   const [privateKey, setPrivateKey] = useState<CryptoKey>();
+  const queryClient = useQueryClient();
   
   // Fetch selected user's profile
   const { data: selectedUser } = useQuery({
@@ -81,7 +82,7 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [queryClient]);
 
   return (
     <div className="flex flex-col h-full">
