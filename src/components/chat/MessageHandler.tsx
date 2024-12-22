@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/components/ui/use-toast";
+import { useToast } from "@/hooks/use-toast";
 import { generateKeyPair, encryptMessage } from "@/utils/encryption";
-import { ensureContactExists } from "@/utils/contactUtils";
 
 interface MessageHandlerProps {
   currentUserId: string | undefined;
@@ -25,19 +24,45 @@ export const useMessageHandler = ({
         throw new Error('User not authenticated');
       }
 
-      // Ensure contact exists before sending message
-      const contactExists = await ensureContactExists(currentUserId, selectedUserId);
-      if (!contactExists) {
-        throw new Error('Failed to establish contact');
+      console.log('Attempting to send message to:', selectedUserId);
+
+      // First ensure contact exists
+      const { data: existingContact, error: contactError } = await supabase
+        .from('contacts')
+        .select()
+        .eq('user_id', currentUserId)
+        .eq('contact_id', selectedUserId)
+        .maybeSingle();
+
+      if (contactError) {
+        console.error('Error checking contact:', contactError);
+        throw new Error('Failed to check contact status');
       }
 
-      console.log('Sending message to:', selectedUserId);
+      // If contact doesn't exist, create it
+      if (!existingContact) {
+        console.log('Creating new contact relationship');
+        const { error: insertError } = await supabase
+          .from('contacts')
+          .insert([
+            { user_id: currentUserId, contact_id: selectedUserId }
+          ]);
+
+        if (insertError) {
+          console.error('Error creating contact:', insertError);
+          throw new Error('Failed to create contact');
+        }
+      }
+
+      // Generate encryption keys
       const { publicKey, privateKey } = await generateKeyPair();
       onPrivateKeyGenerated(privateKey);
       
+      // Encrypt the message content
       const encryptedContent = await encryptMessage(params.content, publicKey);
 
-      const { error } = await supabase
+      // Send the message
+      const { error: messageError } = await supabase
         .from('messages')
         .insert([{ 
           content: params.content,
@@ -48,21 +73,26 @@ export const useMessageHandler = ({
           file_url: params.fileUrl
         }]);
       
-      if (error) {
-        console.error('Error sending message:', error);
-        throw error;
+      if (messageError) {
+        console.error('Error sending message:', messageError);
+        throw messageError;
       }
+
       console.log('Message sent successfully');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['messages'] });
+      toast({
+        title: "Success",
+        description: "Message sent successfully",
+      });
     },
     onError: (error) => {
       console.error('Send message error:', error);
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Failed to send message",
+        description: "Failed to send message. Please try again.",
       });
     },
   });
