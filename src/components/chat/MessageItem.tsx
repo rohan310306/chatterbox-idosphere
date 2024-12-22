@@ -47,11 +47,22 @@ export const MessageItem = ({ message, currentUserId, privateKey }: MessageItemP
     const getFileUrl = async () => {
       if (message.file_url) {
         try {
+          // Extract just the filename from the full path
+          const fileName = message.file_url.split('/').pop();
+          if (!fileName) {
+            console.error('Invalid file URL format:', message.file_url);
+            return;
+          }
+
           const { data } = supabase.storage
             .from('chat-attachments')
-            .getPublicUrl(message.file_url.split('/').pop() || '');
+            .getPublicUrl(fileName);
           
-          setFileUrl(data.publicUrl);
+          if (data?.publicUrl) {
+            setFileUrl(data.publicUrl);
+          } else {
+            console.error('Failed to get public URL for:', fileName);
+          }
         } catch (error) {
           console.error('Failed to get file URL:', error);
         }
