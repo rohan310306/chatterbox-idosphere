@@ -8,6 +8,7 @@ import { ArrowLeft, Phone, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { OnlineStatus } from "./OnlineStatus";
 import { useMessageHandler } from "./MessageHandler";
+import { useToast } from "@/components/ui/use-toast";
 
 interface ChatContainerProps {
   currentUserId: string | undefined;
@@ -18,6 +19,7 @@ interface ChatContainerProps {
 export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatContainerProps) => {
   const [privateKey, setPrivateKey] = useState<CryptoKey>();
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   
   // Fetch selected user's profile
   const { data: selectedUser } = useQuery({
@@ -34,10 +36,38 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
     },
   });
 
+  // Ensure contact exists
+  useEffect(() => {
+    const createContact = async () => {
+      if (!currentUserId) return;
+      
+      const { error } = await supabase
+        .from('contacts')
+        .insert([
+          { user_id: currentUserId, contact_id: selectedUserId }
+        ])
+        .select()
+        .maybeSingle();
+
+      if (error && !error.message.includes('duplicate')) {
+        console.error('Error creating contact:', error);
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Failed to establish contact",
+        });
+      }
+    };
+
+    createContact();
+  }, [currentUserId, selectedUserId, toast]);
+
   // Fetch messages
   const { data: messages = [] } = useQuery({
-    queryKey: ['messages', selectedUserId],
+    queryKey: ['messages', selectedUserId, currentUserId],
     queryFn: async () => {
+      if (!currentUserId) return [];
+
       const { data, error } = await supabase
         .from('messages')
         .select(`
@@ -48,12 +78,16 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
             last_seen
           )
         `)
-        .or(`user_id.eq.${currentUserId},user_id.eq.${selectedUserId}`)
+        .or(`and(user_id.eq.${currentUserId},group_id.is.null),and(user_id.eq.${selectedUserId},group_id.is.null)`)
         .order('created_at', { ascending: true });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Error fetching messages:', error);
+        throw error;
+      }
       return data;
     },
+    enabled: !!currentUserId,
   });
 
   const { sendMessage } = useMessageHandler({ 
@@ -71,7 +105,8 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
         {
           event: '*',
           schema: 'public',
-          table: 'messages'
+          table: 'messages',
+          filter: `user_id=eq.${currentUserId},user_id=eq.${selectedUserId}`
         },
         () => {
           queryClient.invalidateQueries({ queryKey: ['messages'] });
@@ -82,7 +117,7 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [queryClient]);
+  }, [queryClient, currentUserId, selectedUserId]);
 
   return (
     <div className="flex flex-col h-full">
