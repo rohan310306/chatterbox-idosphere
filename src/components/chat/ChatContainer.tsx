@@ -62,7 +62,7 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
     createContact();
   }, [currentUserId, selectedUserId, toast]);
 
-  // Fetch messages
+  // Fetch messages with simplified query
   const { data: messages = [] } = useQuery({
     queryKey: ['messages', selectedUserId, currentUserId],
     queryFn: async () => {
@@ -78,7 +78,8 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
             last_seen
           )
         `)
-        .or(`and(user_id.eq.${currentUserId},group_id.is.null),and(user_id.eq.${selectedUserId},group_id.is.null)`)
+        .or(`user_id.eq.${currentUserId},user_id.eq.${selectedUserId}`)
+        .is('group_id', null)
         .order('created_at', { ascending: true });
 
       if (error) {
@@ -99,7 +100,7 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
   // Real-time updates
   useEffect(() => {
     const channel = supabase
-      .channel('schema-db-changes')
+      .channel('messages-channel')
       .on(
         'postgres_changes',
         {
