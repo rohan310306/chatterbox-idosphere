@@ -21,6 +21,7 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
   const queryClient = useQueryClient();
   const [privateKey, setPrivateKey] = useState<CryptoKey>();
 
+  // Fetch selected user's profile
   const { data: selectedUser } = useQuery({
     queryKey: ['user', selectedUserId],
     queryFn: async () => {
@@ -35,15 +36,39 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
         console.error('Error fetching user:', error);
         throw error;
       }
-      console.log('User data fetched:', data);
       return data;
     },
   });
 
+  // First, ensure contact exists or create it
+  const ensureContact = async () => {
+    if (!currentUserId) return;
+    
+    const { data: existingContact } = await supabase
+      .from('contacts')
+      .select()
+      .eq('user_id', currentUserId)
+      .eq('contact_id', selectedUserId)
+      .maybeSingle();
+
+    if (!existingContact) {
+      await supabase
+        .from('contacts')
+        .insert([
+          { user_id: currentUserId, contact_id: selectedUserId }
+        ]);
+    }
+  };
+
+  // Fetch messages
   const { data: messages = [], error: messagesError } = useQuery({
     queryKey: ['messages', selectedUserId],
     queryFn: async () => {
       console.log('Fetching messages between:', currentUserId, 'and', selectedUserId);
+      
+      // Ensure contact exists before fetching messages
+      await ensureContact();
+
       const { data, error } = await supabase
         .from('messages')
         .select(`
@@ -66,19 +91,13 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
     },
   });
 
-  useEffect(() => {
-    if (messagesError) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to load messages. Please try again.",
-      });
-      console.error('Messages error:', messagesError);
-    }
-  }, [messagesError, toast]);
-
+  // Handle message sending
   const { mutate: sendMessage } = useMutation({
     mutationFn: async (params: { content: string; fileUrl?: string }) => {
+      if (!currentUserId) {
+        throw new Error('User not authenticated');
+      }
+
       console.log('Sending message to:', selectedUserId);
       const { publicKey, privateKey } = await generateKeyPair();
       setPrivateKey(privateKey);
@@ -115,6 +134,7 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
     },
   });
 
+  // Real-time updates
   useEffect(() => {
     const channel = supabase
       .channel('schema-db-changes')
