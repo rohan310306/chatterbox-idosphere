@@ -24,20 +24,26 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
   const { data: selectedUser } = useQuery({
     queryKey: ['user', selectedUserId],
     queryFn: async () => {
+      console.log('Fetching user data for:', selectedUserId);
       const { data, error } = await supabase
         .from('profiles')
         .select('username, avatar_url, last_seen')
         .eq('id', selectedUserId)
         .single();
       
-      if (error) throw error;
+      if (error) {
+        console.error('Error fetching user:', error);
+        throw error;
+      }
+      console.log('User data fetched:', data);
       return data;
     },
   });
 
-  const { data: messages = [] } = useQuery({
+  const { data: messages = [], error: messagesError } = useQuery({
     queryKey: ['messages', selectedUserId],
     queryFn: async () => {
+      console.log('Fetching messages between:', currentUserId, 'and', selectedUserId);
       const { data, error } = await supabase
         .from('messages')
         .select(`
@@ -51,13 +57,29 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
         .or(`user_id.eq.${currentUserId},user_id.eq.${selectedUserId}`)
         .order('created_at', { ascending: true });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Error fetching messages:', error);
+        throw error;
+      }
+      console.log('Messages fetched:', data?.length);
       return data;
     },
   });
 
+  useEffect(() => {
+    if (messagesError) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to load messages. Please try again.",
+      });
+      console.error('Messages error:', messagesError);
+    }
+  }, [messagesError, toast]);
+
   const { mutate: sendMessage } = useMutation({
     mutationFn: async (params: { content: string; fileUrl?: string }) => {
+      console.log('Sending message to:', selectedUserId);
       const { publicKey, privateKey } = await generateKeyPair();
       setPrivateKey(privateKey);
       
@@ -74,12 +96,17 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
           file_url: params.fileUrl
         }]);
       
-      if (error) throw error;
+      if (error) {
+        console.error('Error sending message:', error);
+        throw error;
+      }
+      console.log('Message sent successfully');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['messages'] });
     },
-    onError: () => {
+    onError: (error) => {
+      console.error('Send message error:', error);
       toast({
         variant: "destructive",
         title: "Error",
@@ -98,7 +125,8 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
           schema: 'public',
           table: 'messages'
         },
-        () => {
+        (payload) => {
+          console.log('Real-time update received:', payload);
           queryClient.invalidateQueries({ queryKey: ['messages'] });
         }
       )
