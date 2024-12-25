@@ -61,7 +61,7 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
     createContact();
   }, [currentUserId, selectedUserId, toast]);
 
-  // Fetch messages with simplified query
+  // Fetch messages with a simpler query to avoid recursion
   const { data: messages = [] } = useQuery({
     queryKey: ['messages', selectedUserId, currentUserId],
     queryFn: async () => {
@@ -73,11 +73,11 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
         .select()
         .eq('user_id', currentUserId)
         .eq('contact_id', selectedUserId)
-        .single();
+        .maybeSingle();
 
       if (!contact) return [];
 
-      // Then fetch messages
+      // Then fetch messages with a simpler query
       const { data, error } = await supabase
         .from('messages')
         .select(`
@@ -88,8 +88,8 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
             last_seen
           )
         `)
+        .or(`user_id.eq.${currentUserId},user_id.eq.${selectedUserId}`)
         .is('group_id', null)
-        .in('user_id', [currentUserId, selectedUserId])
         .order('created_at', { ascending: true });
 
       if (error) {
