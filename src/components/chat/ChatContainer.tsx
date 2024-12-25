@@ -61,23 +61,13 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
     createContact();
   }, [currentUserId, selectedUserId, toast]);
 
-  // Fetch messages with a simpler query
+  // Fetch messages with proper null checks
   const { data: messages = [] } = useQuery({
     queryKey: ['messages', selectedUserId, currentUserId],
     queryFn: async () => {
-      if (!currentUserId) return [];
+      if (!currentUserId || !selectedUserId) return [];
 
-      // First check if contact exists
-      const { data: contact } = await supabase
-        .from('contacts')
-        .select()
-        .eq('user_id', currentUserId)
-        .eq('contact_id', selectedUserId)
-        .maybeSingle();
-
-      if (!contact) return [];
-
-      // Then fetch messages with a simpler query
+      // Then fetch messages with proper null handling
       const { data, error } = await supabase
         .from('messages')
         .select(`
@@ -95,8 +85,8 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
             last_seen
           )
         `)
-        .eq('group_id', null)
-        .in('user_id', [currentUserId, selectedUserId])
+        .is('group_id', null)
+        .or(`user_id.eq.${currentUserId},user_id.eq.${selectedUserId}`)
         .order('created_at', { ascending: true });
 
       if (error) {
@@ -105,7 +95,7 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
       }
       return data;
     },
-    enabled: !!currentUserId,
+    enabled: !!currentUserId && !!selectedUserId,
   });
 
   const { sendMessage } = useMessageHandler({ 
@@ -114,8 +104,10 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
     onPrivateKeyGenerated: setPrivateKey
   });
 
-  // Real-time updates with simplified filter
+  // Real-time updates with proper null handling
   useEffect(() => {
+    if (!currentUserId || !selectedUserId) return;
+
     const channel = supabase
       .channel('messages-channel')
       .on(
