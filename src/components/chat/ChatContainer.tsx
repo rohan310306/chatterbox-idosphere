@@ -41,33 +41,37 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
     const createContact = async () => {
       if (!currentUserId) return;
       
-      const { error } = await supabase
-        .from('contacts')
-        .upsert(
-          { user_id: currentUserId, contact_id: selectedUserId },
-          { onConflict: 'user_id,contact_id' }
-        );
+      try {
+        const { error } = await supabase
+          .from('contacts')
+          .insert([
+            { user_id: currentUserId, contact_id: selectedUserId }
+          ])
+          .select()
+          .single();
 
-      if (error && !error.message.includes('duplicate')) {
-        console.error('Error creating contact:', error);
-        toast({
-          variant: "destructive",
-          title: "Error",
-          description: "Failed to establish contact",
-        });
+        if (error && !error.message.includes('duplicate')) {
+          console.error('Error creating contact:', error);
+          toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Failed to establish contact",
+          });
+        }
+      } catch (error) {
+        console.error('Error in createContact:', error);
       }
     };
 
     createContact();
   }, [currentUserId, selectedUserId, toast]);
 
-  // Fetch messages with proper null checks
+  // Fetch messages with proper null handling
   const { data: messages = [] } = useQuery({
     queryKey: ['messages', selectedUserId, currentUserId],
     queryFn: async () => {
       if (!currentUserId || !selectedUserId) return [];
 
-      // Then fetch messages with proper null handling
       const { data, error } = await supabase
         .from('messages')
         .select(`
