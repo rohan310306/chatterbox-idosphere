@@ -44,19 +44,24 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
       try {
         const { error } = await supabase
           .from('contacts')
-          .insert([
-            { user_id: currentUserId, contact_id: selectedUserId }
-          ])
-          .select()
-          .single();
+          .upsert(
+            { user_id: currentUserId, contact_id: selectedUserId },
+            { 
+              onConflict: 'user_id,contact_id',
+              ignoreDuplicates: true 
+            }
+          );
 
-        if (error && !error.message.includes('duplicate')) {
+        if (error) {
           console.error('Error creating contact:', error);
-          toast({
-            variant: "destructive",
-            title: "Error",
-            description: "Failed to establish contact",
-          });
+          // Only show toast for non-duplicate errors
+          if (!error.message.includes('duplicate')) {
+            toast({
+              variant: "destructive",
+              title: "Error",
+              description: "Failed to establish contact",
+            });
+          }
         }
       } catch (error) {
         console.error('Error in createContact:', error);
