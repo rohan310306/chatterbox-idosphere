@@ -44,7 +44,7 @@ export const useMessageHandler = ({
         console.log('Creating new contact relationship');
         const { error: insertError } = await supabase
           .from('contacts')
-          .insert([
+          .upsert([
             { user_id: currentUserId, contact_id: selectedUserId }
           ]);
 
@@ -61,17 +61,20 @@ export const useMessageHandler = ({
       // Encrypt the message content
       const encryptedContent = await encryptMessage(params.content, publicKey);
 
-      // Send the message
+      // Send the message with simplified query
+      const messageData = {
+        content: params.content,
+        encrypted_content: encryptedContent,
+        public_key: publicKey,
+        user_id: currentUserId,
+        status: 'sent',
+        file_url: params.fileUrl,
+        group_id: null // Explicitly set to null for direct messages
+      };
+
       const { error: messageError } = await supabase
         .from('messages')
-        .insert([{ 
-          content: params.content,
-          encrypted_content: encryptedContent,
-          public_key: publicKey,
-          user_id: currentUserId,
-          status: 'sent',
-          file_url: params.fileUrl
-        }]);
+        .insert([messageData]);
       
       if (messageError) {
         console.error('Error sending message:', messageError);
