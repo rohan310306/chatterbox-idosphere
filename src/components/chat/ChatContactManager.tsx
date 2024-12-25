@@ -14,6 +14,12 @@ export const ChatContactManager = ({ currentUserId, selectedUserId }: ChatContac
     const createContact = async () => {
       if (!currentUserId) return;
       
+      // Prevent users from adding themselves as contacts
+      if (currentUserId === selectedUserId) {
+        console.log('Cannot add self as contact');
+        return;
+      }
+      
       try {
         const { error } = await supabase
           .from('contacts')
