@@ -27,31 +27,20 @@ export const useMessageHandler = ({
       console.log('Attempting to send message to:', selectedUserId);
 
       // First ensure contact exists
-      const { data: existingContact, error: contactError } = await supabase
+      const { error: contactError } = await supabase
         .from('contacts')
-        .select()
-        .eq('user_id', currentUserId)
-        .eq('contact_id', selectedUserId)
-        .maybeSingle();
+        .upsert([
+          { 
+            user_id: currentUserId, 
+            contact_id: selectedUserId 
+          }
+        ], {
+          onConflict: 'user_id,contact_id'
+        });
 
       if (contactError) {
-        console.error('Error checking contact:', contactError);
-        throw new Error('Failed to check contact status');
-      }
-
-      // If contact doesn't exist, create it
-      if (!existingContact) {
-        console.log('Creating new contact relationship');
-        const { error: insertError } = await supabase
-          .from('contacts')
-          .upsert([
-            { user_id: currentUserId, contact_id: selectedUserId }
-          ]);
-
-        if (insertError) {
-          console.error('Error creating contact:', insertError);
-          throw new Error('Failed to create contact');
-        }
+        console.error('Error creating contact:', contactError);
+        throw new Error('Failed to establish contact');
       }
 
       // Generate encryption keys
@@ -61,21 +50,19 @@ export const useMessageHandler = ({
       // Encrypt the message content
       const encryptedContent = await encryptMessage(params.content, publicKey);
 
-      // Send the message with simplified query
-      const messageData = {
-        content: params.content,
-        encrypted_content: encryptedContent,
-        public_key: publicKey,
-        user_id: currentUserId,
-        status: 'sent',
-        file_url: params.fileUrl,
-        group_id: null // Explicitly set to null for direct messages
-      };
-
+      // Send the message
       const { error: messageError } = await supabase
         .from('messages')
-        .insert([messageData]);
-      
+        .insert([{
+          content: params.content,
+          encrypted_content: encryptedContent,
+          public_key: publicKey,
+          user_id: currentUserId,
+          status: 'sent',
+          file_url: params.fileUrl,
+          group_id: null // Explicitly set to null for direct messages
+        }]);
+
       if (messageError) {
         console.error('Error sending message:', messageError);
         throw messageError;
