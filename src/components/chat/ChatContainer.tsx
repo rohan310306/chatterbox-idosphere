@@ -61,12 +61,23 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
     createContact();
   }, [currentUserId, selectedUserId, toast]);
 
-  // Fetch messages
+  // Fetch messages with simplified query
   const { data: messages = [] } = useQuery({
     queryKey: ['messages', selectedUserId, currentUserId],
     queryFn: async () => {
       if (!currentUserId) return [];
 
+      // First check if contact exists
+      const { data: contact } = await supabase
+        .from('contacts')
+        .select()
+        .eq('user_id', currentUserId)
+        .eq('contact_id', selectedUserId)
+        .single();
+
+      if (!contact) return [];
+
+      // Then fetch messages
       const { data, error } = await supabase
         .from('messages')
         .select(`
@@ -96,7 +107,7 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
     onPrivateKeyGenerated: setPrivateKey
   });
 
-  // Real-time updates
+  // Real-time updates with simplified filter
   useEffect(() => {
     const channel = supabase
       .channel('messages-channel')
