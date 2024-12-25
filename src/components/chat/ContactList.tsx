@@ -35,33 +35,23 @@ export const ContactList = ({ onSelectUser, selectedUserId }: ContactListProps) 
   const { data: recentChats } = useQuery({
     queryKey: ['recent-chats'],
     queryFn: async () => {
-      const { data: messages, error } = await supabase
-        .from('messages')
-        .select(`
-          id,
-          content,
-          created_at,
-          profiles (
-            id,
-            username,
-            avatar_url,
-            last_seen
-          )
-        `)
-        .order('created_at', { ascending: false })
+      const { data: userContacts, error: contactsError } = await supabase
+        .from('contacts')
+        .select('contact_id');
+
+      if (contactsError) throw contactsError;
+
+      const contactIds = userContacts.map(contact => contact.contact_id);
+
+      const { data: profiles, error: profilesError } = await supabase
+        .from('profiles')
+        .select('id, username, avatar_url, last_seen')
+        .in('id', contactIds)
         .limit(10);
 
-      if (error) throw error;
+      if (profilesError) throw profilesError;
 
-      // Deduplicate chats by user
-      const uniqueChats = messages?.reduce((acc: any[], message: any) => {
-        if (!acc.find((chat) => chat.profiles.id === message.profiles.id)) {
-          acc.push(message);
-        }
-        return acc;
-      }, []);
-
-      return uniqueChats;
+      return profiles;
     },
   });
 
@@ -91,26 +81,29 @@ export const ContactList = ({ onSelectUser, selectedUserId }: ContactListProps) 
         </TabsList>
         
         <TabsContent value="chats" className="mt-4">
-          {recentChats?.map((chat) => (
+          {recentChats?.map((profile) => (
             <div 
-              key={chat.id}
+              key={profile.id}
               className={`flex items-center justify-between p-3 hover:bg-muted rounded-lg cursor-pointer ${
-                selectedUserId === chat.profiles.id ? 'bg-muted' : ''
+                selectedUserId === profile.id ? 'bg-muted' : ''
               }`}
-              onClick={() => onSelectUser(chat.profiles.id)}
+              onClick={() => onSelectUser(profile.id)}
             >
               <div className="flex items-center gap-3">
                 <Avatar>
-                  <AvatarImage src={chat.profiles.avatar_url} />
-                  <AvatarFallback>{chat.profiles.username?.[0]?.toUpperCase()}</AvatarFallback>
+                  <AvatarImage src={profile.avatar_url} />
+                  <AvatarFallback>{profile.username?.[0]?.toUpperCase()}</AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col">
-                  <span className="font-medium">{chat.profiles.username}</span>
-                  <OnlineStatus lastSeen={chat.profiles.last_seen} />
+                  <span className="font-medium">{profile.username}</span>
+                  <OnlineStatus lastSeen={profile.last_seen} />
                 </div>
               </div>
             </div>
           ))}
+          {!recentChats?.length && (
+            <p className="text-center text-muted-foreground">No recent chats</p>
+          )}
         </TabsContent>
 
         <TabsContent value="contacts" className="mt-4">
