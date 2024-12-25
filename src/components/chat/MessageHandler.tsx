@@ -27,20 +27,30 @@ export const useMessageHandler = ({
       console.log('Attempting to send message to:', selectedUserId);
 
       // First ensure contact exists
-      const { error: contactError } = await supabase
+      const { data: existingContact, error: contactCheckError } = await supabase
         .from('contacts')
-        .upsert([
-          { 
+        .select()
+        .eq('user_id', currentUserId)
+        .eq('contact_id', selectedUserId)
+        .maybeSingle();
+
+      if (contactCheckError) {
+        console.error('Error checking contact:', contactCheckError);
+        throw new Error('Failed to check contact');
+      }
+
+      if (!existingContact) {
+        const { error: contactError } = await supabase
+          .from('contacts')
+          .insert([{ 
             user_id: currentUserId, 
             contact_id: selectedUserId 
-          }
-        ], {
-          onConflict: 'user_id,contact_id'
-        });
+          }]);
 
-      if (contactError) {
-        console.error('Error creating contact:', contactError);
-        throw new Error('Failed to establish contact');
+        if (contactError) {
+          console.error('Error creating contact:', contactError);
+          throw new Error('Failed to establish contact');
+        }
       }
 
       // Generate encryption keys
