@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { createMessage } from "@/utils/messageUtils";
-import { supabase } from "@/integrations/supabase/client"; // Added missing import
+import { supabase } from "@/integrations/supabase/client";
 
 interface MessageHandlerProps {
   currentUserId: string | undefined;
@@ -21,6 +21,11 @@ export const useMessageHandler = ({
     mutationFn: async (params: { content: string; fileUrl?: string }) => {
       if (!currentUserId) {
         throw new Error('User not authenticated');
+      }
+
+      // Prevent sending messages to self
+      if (currentUserId === selectedUserId) {
+        throw new Error('Cannot send messages to yourself');
       }
 
       console.log('Attempting to send message to:', selectedUserId);
@@ -48,6 +53,9 @@ export const useMessageHandler = ({
 
         if (contactError) {
           console.error('Error creating contact:', contactError);
+          if (contactError.message.includes('different_users')) {
+            throw new Error('Cannot add yourself as a contact');
+          }
           throw new Error('Failed to establish contact');
         }
       }
@@ -66,12 +74,12 @@ export const useMessageHandler = ({
         description: "Message sent successfully",
       });
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       console.error('Send message error:', error);
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Failed to send message. Please try again.",
+        description: error.message || "Failed to send message. Please try again.",
       });
     },
   });
