@@ -5,9 +5,9 @@ import { PostGrid } from "@/components/posts/PostGrid";
 import { UserProfile } from "@/components/profile/UserProfile";
 
 const Profile = () => {
-  const { userId } = useParams();
+  const { userId } = useParams<{ userId: string }>();
 
-  const { data: profile } = useQuery({
+  const { data: profile, isLoading } = useQuery({
     queryKey: ["profile", userId],
     queryFn: async () => {
       if (!userId) throw new Error("No user ID provided");
@@ -25,10 +25,12 @@ const Profile = () => {
   });
 
   if (!userId) return <div>User ID is required</div>;
+  if (isLoading) return <div>Loading...</div>;
+  if (!profile) return <div>Profile not found</div>;
 
   return (
     <div className="container mx-auto py-8">
-      {profile && <UserProfile profile={profile} />}
+      <UserProfile profile={profile} />
       <PostGrid userId={userId} />
     </div>
   );

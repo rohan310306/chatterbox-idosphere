@@ -8,27 +8,28 @@ export const PostGrid = ({ userId }: { userId?: string }) => {
   const { user } = useAuth();
   const isOwnProfile = user?.id === userId;
 
-  const { data: posts } = useQuery({
+  const { data: posts, isLoading } = useQuery({
     queryKey: ["posts", userId],
     queryFn: async () => {
-      const query = supabase
+      if (!userId) throw new Error("User ID is required");
+
+      const { data, error } = await supabase
         .from("posts")
         .select(`
           *,
           profiles!posts_user_id_fkey (username, avatar_url),
           post_likes (user_id)
-        `);
+        `)
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false });
 
-      if (userId) {
-        query.eq("user_id", userId);
-      }
-
-      const { data, error } = await query.order("created_at", { ascending: false });
       if (error) throw error;
       return data;
     },
-    enabled: !!userId, // Only run query if userId is provided
+    enabled: !!userId,
   });
+
+  if (isLoading) return <div>Loading posts...</div>;
 
   return (
     <div className="space-y-8">
