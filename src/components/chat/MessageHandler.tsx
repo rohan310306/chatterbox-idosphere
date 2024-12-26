@@ -1,8 +1,6 @@
-import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { generateKeyPair, encryptMessage } from "@/utils/encryption";
+import { createMessage } from "@/utils/messageUtils";
 
 interface MessageHandlerProps {
   currentUserId: string | undefined;
@@ -53,34 +51,12 @@ export const useMessageHandler = ({
         }
       }
 
-      // Generate encryption keys for this message
-      const { publicKey, privateKey } = await generateKeyPair();
-      
-      // Store the private key for later decryption
-      onPrivateKeyGenerated(privateKey);
-      
-      // Encrypt the message content
-      const encryptedContent = await encryptMessage(params.content, publicKey);
-
-      // Send the message with both encrypted and plain content
-      const { error: messageError } = await supabase
-        .from('messages')
-        .insert([{
-          content: params.content,
-          encrypted_content: encryptedContent,
-          public_key: publicKey,
-          user_id: currentUserId,
-          status: 'sent',
-          file_url: params.fileUrl,
-          group_id: null
-        }]);
-
-      if (messageError) {
-        console.error('Error sending message:', messageError);
-        throw messageError;
-      }
-
-      console.log('Message sent successfully');
+      await createMessage({
+        content: params.content,
+        currentUserId,
+        fileUrl: params.fileUrl,
+        onPrivateKeyGenerated
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['messages'] });

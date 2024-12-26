@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
-import { decryptMessage } from "@/utils/encryption";
-import { supabase } from "@/integrations/supabase/client";
+import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { MessageAvatar } from "./message/MessageAvatar";
 import { MessageContent } from "./message/MessageContent";
 import { MessageStatus } from "./MessageStatus";
 import { DeleteMessageDialog } from "./message/DeleteMessageDialog";
+import { useMessageDecryption } from "./message/MessageDecryption";
+import { deleteMessage } from "@/utils/messageUtils";
+import { supabase } from "@/integrations/supabase/client";
 
 interface MessageItemProps {
   message: {
@@ -35,13 +36,7 @@ export const MessageItem = ({ message, currentUserId, privateKey }: MessageItemP
 
   const handleDelete = async () => {
     try {
-      const { error } = await supabase
-        .from('messages')
-        .delete()
-        .eq('id', message.id);
-
-      if (error) throw error;
-
+      await deleteMessage(message.id);
       toast({
         title: "Success",
         description: "Message deleted successfully",
@@ -57,22 +52,6 @@ export const MessageItem = ({ message, currentUserId, privateKey }: MessageItemP
   };
 
   useEffect(() => {
-    const decryptMessageContent = async () => {
-      if (message.encrypted_content && privateKey) {
-        try {
-          const decrypted = await decryptMessage(message.encrypted_content, privateKey);
-          setDecryptedContent(decrypted);
-        } catch (error) {
-          console.error('Failed to decrypt message:', error);
-          // If decryption fails, fall back to plain content
-          setDecryptedContent(message.content);
-        }
-      } else {
-        // If no encryption, use plain content
-        setDecryptedContent(message.content);
-      }
-    };
-
     const getFileUrl = async () => {
       if (message.file_url) {
         try {
@@ -97,9 +76,15 @@ export const MessageItem = ({ message, currentUserId, privateKey }: MessageItemP
       }
     };
 
-    decryptMessageContent();
     getFileUrl();
-  }, [message.encrypted_content, message.content, message.file_url, privateKey]);
+  }, [message.file_url]);
+
+  useMessageDecryption({
+    content: message.content,
+    encryptedContent: message.encrypted_content,
+    privateKey,
+    onDecrypted: setDecryptedContent
+  });
 
   return (
     <div
