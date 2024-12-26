@@ -1,96 +1,89 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Phone, PhoneOff } from "lucide-react";
+import { Phone, PhoneOff, Monitor } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
-interface VoiceCallProps {
-  receiverId: string;
-  currentUserId: string;
-}
-
-export const VoiceCall = ({ receiverId, currentUserId }: VoiceCallProps) => {
-  const [isCallActive, setIsCallActive] = useState(false);
+export const VoiceCall = ({ receiverId, currentUserId }: { receiverId: string; currentUserId: string }) => {
+  const [isInCall, setIsInCall] = useState(false);
+  const [isScreenSharing, setIsScreenSharing] = useState(false);
   const { toast } = useToast();
 
-  const initiateCall = async () => {
+  const startScreenShare = async () => {
     try {
-      const { data, error } = await supabase
-        .from('calls')
-        .insert([
-          {
-            caller_id: currentUserId,
-            receiver_id: receiverId,
-            room_id: `${currentUserId}-${receiverId}-${Date.now()}`,
-            status: 'initiated'
-          }
-        ])
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      setIsCallActive(true);
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+      // Handle screen sharing stream (implement your WebRTC logic here)
+      setIsScreenSharing(true);
       toast({
-        title: "Call Initiated",
-        description: "Waiting for user to accept...",
+        title: "Screen sharing started",
+        description: "You are now sharing your screen",
       });
     } catch (error) {
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Failed to initiate call",
+        description: "Failed to start screen sharing",
       });
     }
   };
 
-  const endCall = async () => {
+  const stopScreenShare = () => {
+    // Stop screen sharing (implement your WebRTC logic here)
+    setIsScreenSharing(false);
+    toast({
+      title: "Screen sharing stopped",
+      description: "You have stopped sharing your screen",
+    });
+  };
+
+  const handleCall = async () => {
     try {
-      const { error } = await supabase
-        .from('calls')
-        .update({ 
-          status: 'ended',
-          ended_at: new Date().toISOString()
-        })
-        .eq('caller_id', currentUserId)
-        .eq('receiver_id', receiverId)
-        .eq('status', 'initiated');
-
-      if (error) throw error;
-
-      setIsCallActive(false);
-      toast({
-        title: "Call Ended",
-        description: "Call has been terminated",
-      });
+      if (!isInCall) {
+        const { error } = await supabase.from("calls").insert([
+          {
+            caller_id: currentUserId,
+            receiver_id: receiverId,
+            status: "active",
+          },
+        ]);
+        if (error) throw error;
+        setIsInCall(true);
+      } else {
+        const { error } = await supabase
+          .from("calls")
+          .update({ status: "ended", ended_at: new Date().toISOString() })
+          .match({ caller_id: currentUserId, receiver_id: receiverId, status: "active" });
+        if (error) throw error;
+        setIsInCall(false);
+        if (isScreenSharing) {
+          stopScreenShare();
+        }
+      }
     } catch (error) {
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Failed to end call",
+        description: "Failed to manage call",
       });
     }
   };
 
   return (
-    <div className="flex items-center gap-2">
-      {!isCallActive ? (
+    <div className="flex gap-2 p-4">
+      <Button
+        variant={isInCall ? "destructive" : "default"}
+        size="icon"
+        onClick={handleCall}
+      >
+        {isInCall ? <PhoneOff className="h-4 w-4" /> : <Phone className="h-4 w-4" />}
+      </Button>
+      {isInCall && (
         <Button
-          variant="ghost"
+          variant={isScreenSharing ? "destructive" : "outline"}
           size="icon"
-          onClick={initiateCall}
-          className="hover:bg-green-100 text-green-600"
+          onClick={isScreenSharing ? stopScreenShare : startScreenShare}
         >
-          <Phone className="h-4 w-4" />
-        </Button>
-      ) : (
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={endCall}
-          className="hover:bg-red-100 text-red-600"
-        >
-          <PhoneOff className="h-4 w-4" />
+          <Monitor className="h-4 w-4" />
         </Button>
       )}
     </div>

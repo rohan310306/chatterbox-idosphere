@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { Link } from "react-router-dom";
 
 interface UserHeaderProps {
   user: User | null;
@@ -59,10 +60,12 @@ export const UserHeader = ({ user, onSignOut }: UserHeaderProps) => {
     <div className="flex flex-col gap-4 mb-8">
       <div className="flex justify-between items-start">
         <div className="flex items-start gap-4">
-          <Avatar className="h-20 w-20">
-            <AvatarImage src={user?.user_metadata?.avatar_url} />
-            <AvatarFallback>{user?.email?.[0].toUpperCase()}</AvatarFallback>
-          </Avatar>
+          <Link to={`/profile/${user?.id}`}>
+            <Avatar className="h-20 w-20">
+              <AvatarImage src={user?.user_metadata?.avatar_url} />
+              <AvatarFallback>{user?.email?.[0].toUpperCase()}</AvatarFallback>
+            </Avatar>
+          </Link>
           <div className="flex flex-col gap-1">
             {isEditing ? (
               <>
@@ -150,3 +153,5 @@ export const UserHeader = ({ user, onSignOut }: UserHeaderProps) => {
     </div>
   );
 };
+
+export default UserHeader;
