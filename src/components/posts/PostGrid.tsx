@@ -13,7 +13,11 @@ export const PostGrid = ({ userId }: { userId?: string }) => {
     queryFn: async () => {
       const query = supabase
         .from("posts")
-        .select("*, profiles(username, avatar_url), post_likes(user_id)");
+        .select(`
+          *,
+          profiles!posts_user_id_fkey (username, avatar_url),
+          post_likes (user_id)
+        `);
 
       if (userId) {
         query.eq("user_id", userId);
@@ -23,6 +27,7 @@ export const PostGrid = ({ userId }: { userId?: string }) => {
       if (error) throw error;
       return data;
     },
+    enabled: !!userId, // Only run query if userId is provided
   });
 
   return (

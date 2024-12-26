@@ -10,16 +10,21 @@ const Profile = () => {
   const { data: profile } = useQuery({
     queryKey: ["profile", userId],
     queryFn: async () => {
+      if (!userId) throw new Error("No user ID provided");
+      
       const { data, error } = await supabase
         .from("profiles")
         .select("*")
         .eq("id", userId)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
       return data;
     },
+    enabled: !!userId,
   });
+
+  if (!userId) return <div>User ID is required</div>;
 
   return (
     <div className="container mx-auto py-8">
