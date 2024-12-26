@@ -8,6 +8,9 @@ import { AuthProvider } from "./components/AuthProvider";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Profile from "./pages/Profile";
+import Stories from "./pages/Stories";
+import ContactSearch from "./pages/ContactSearch";
+import Settings from "./pages/Settings";
 import { useAuth } from "./lib/auth";
 
 const queryClient = new QueryClient({
@@ -49,6 +52,30 @@ const AppRoutes = () => (
       element={
         <ProtectedRoute>
           <Profile />
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/stories"
+      element={
+        <ProtectedRoute>
+          <Stories />
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/contacts"
+      element={
+        <ProtectedRoute>
+          <ContactSearch />
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/settings"
+      element={
+        <ProtectedRoute>
+          <Settings />
         </ProtectedRoute>
       }
     />

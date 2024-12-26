@@ -4,10 +4,9 @@ import { useState, useEffect } from "react";
 import { UserHeader } from "@/components/chat/UserHeader";
 import { ContactList } from "@/components/chat/ContactList";
 import { ChatContainer } from "@/components/chat/ChatContainer";
-import { StoryViewer } from "@/components/stories/StoryViewer";
-import { StoryUploader } from "@/components/stories/StoryUploader";
 import { VoiceCall } from "@/components/chat/VoiceCall";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { Navigation } from "@/components/layout/Navigation";
 
 const Index = () => {
   const { user } = useAuth();
@@ -72,8 +71,6 @@ const Index = () => {
           {/* Sidebar */}
           <div className={`${isMobile && showChat ? 'hidden' : 'flex'} w-full md:w-1/3 flex-col border-r`}>
             <div className="p-4">
-              <StoryUploader />
-              <StoryViewer />
               <ContactList 
                 onSelectUser={handleSelectUser} 
                 selectedUserId={selectedUserId}
@@ -105,6 +102,7 @@ const Index = () => {
           </div>
         </div>
       </div>
+      <Navigation />
     </div>
   );
 };
