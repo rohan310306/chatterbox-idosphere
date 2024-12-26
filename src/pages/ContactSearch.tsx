@@ -1,14 +1,23 @@
 import { ContactList } from "@/components/chat/ContactList";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const ContactSearch = () => {
+  const navigate = useNavigate();
+
   const handleSelectUser = (userId: string) => {
-    // Navigate to chat with this user
     window.location.href = `/?userId=${userId}`;
   };
 
   return (
     <div className="container mx-auto py-8">
-      <h1 className="text-2xl font-bold mb-6">Find Contacts</h1>
+      <div className="flex items-center gap-4 mb-6">
+        <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+          <ArrowLeft className="h-5 w-5" />
+        </Button>
+        <h1 className="text-2xl font-bold">Find Contacts</h1>
+      </div>
       <ContactList onSelectUser={handleSelectUser} selectedUserId={null} />
     </div>
   );
