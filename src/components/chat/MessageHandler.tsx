@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { createMessage } from "@/utils/messageUtils";
+import { supabase } from "@/integrations/supabase/client"; // Added missing import
 
 interface MessageHandlerProps {
   currentUserId: string | undefined;

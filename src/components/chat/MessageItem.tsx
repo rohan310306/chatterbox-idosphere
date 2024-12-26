@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react"; // Added missing useEffect import
 import { useToast } from "@/hooks/use-toast";
 import { MessageAvatar } from "./message/MessageAvatar";
 import { MessageContent } from "./message/MessageContent";
