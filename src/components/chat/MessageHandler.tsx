@@ -53,14 +53,16 @@ export const useMessageHandler = ({
         }
       }
 
-      // Generate encryption keys
+      // Generate encryption keys for this message
       const { publicKey, privateKey } = await generateKeyPair();
+      
+      // Store the private key for later decryption
       onPrivateKeyGenerated(privateKey);
       
       // Encrypt the message content
       const encryptedContent = await encryptMessage(params.content, publicKey);
 
-      // Send the message
+      // Send the message with both encrypted and plain content
       const { error: messageError } = await supabase
         .from('messages')
         .insert([{
@@ -70,7 +72,7 @@ export const useMessageHandler = ({
           user_id: currentUserId,
           status: 'sent',
           file_url: params.fileUrl,
-          group_id: null // Explicitly set to null for direct messages
+          group_id: null
         }]);
 
       if (messageError) {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { decryptMessage } from "@/utils/encryption";
 import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/components/ui/use-toast";
+import { useToast } from "@/hooks/use-toast";
 import { MessageAvatar } from "./message/MessageAvatar";
 import { MessageContent } from "./message/MessageContent";
 import { MessageStatus } from "./MessageStatus";
@@ -64,8 +64,12 @@ export const MessageItem = ({ message, currentUserId, privateKey }: MessageItemP
           setDecryptedContent(decrypted);
         } catch (error) {
           console.error('Failed to decrypt message:', error);
-          setDecryptedContent('Unable to decrypt message');
+          // If decryption fails, fall back to plain content
+          setDecryptedContent(message.content);
         }
+      } else {
+        // If no encryption, use plain content
+        setDecryptedContent(message.content);
       }
     };
 
@@ -95,9 +99,7 @@ export const MessageItem = ({ message, currentUserId, privateKey }: MessageItemP
 
     decryptMessageContent();
     getFileUrl();
-  }, [message.encrypted_content, message.file_url, privateKey]);
-
-  const displayContent = decryptedContent || message.content;
+  }, [message.encrypted_content, message.content, message.file_url, privateKey]);
 
   return (
     <div
@@ -116,7 +118,7 @@ export const MessageItem = ({ message, currentUserId, privateKey }: MessageItemP
         </span>
         <div className="flex items-start gap-2">
           <MessageContent 
-            content={displayContent}
+            content={decryptedContent || "Decrypting..."}
             fileUrl={fileUrl}
             isOwnMessage={isOwnMessage}
           />
