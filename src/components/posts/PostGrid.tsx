@@ -29,14 +29,20 @@ export const PostGrid = ({ userId }: { userId?: string }) => {
       return data;
     },
     enabled: !!userId,
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to load posts",
-        variant: "destructive",
-      });
+    meta: {
+      errorMessage: "Failed to load posts"
     },
+    retry: 1
   });
+
+  // Show error toast when query fails
+  if (error) {
+    toast({
+      title: "Error",
+      description: error instanceof Error ? error.message : "Failed to load posts",
+      variant: "destructive",
+    });
+  }
 
   if (isLoading) {
     return (
@@ -47,14 +53,6 @@ export const PostGrid = ({ userId }: { userId?: string }) => {
             <div key={i} className="h-64 bg-muted animate-pulse rounded-lg" />
           ))}
         </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="text-center py-8">
-        <p className="text-muted-foreground">Failed to load posts</p>
       </div>
     );
   }

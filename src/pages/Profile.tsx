@@ -28,15 +28,22 @@ const Profile = () => {
       return data;
     },
     enabled: !!userId,
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to load profile",
-        variant: "destructive",
-      });
-      navigate("/");
+    meta: {
+      errorMessage: "Failed to load profile"
     },
+    retry: 1
   });
+
+  // Show error toast and navigate away if query fails
+  if (error) {
+    toast({
+      title: "Error",
+      description: error instanceof Error ? error.message : "Failed to load profile",
+      variant: "destructive",
+    });
+    navigate("/");
+    return null;
+  }
 
   if (isLoading) {
     return (
@@ -55,7 +62,7 @@ const Profile = () => {
     );
   }
 
-  if (error || !profile) {
+  if (!profile) {
     return (
       <div className="container mx-auto py-8">
         <div className="flex items-center gap-4 mb-6">
