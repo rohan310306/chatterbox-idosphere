@@ -21,7 +21,7 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
     queryFn: async () => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('username, avatar_url, last_seen')
+        .select('id, username, avatar_url, last_seen')
         .eq('id', selectedUserId)
         .single();
       
