@@ -1,7 +1,11 @@
+import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Phone, Video } from "lucide-react";
 import { OnlineStatus } from "./OnlineStatus";
+import { useToast } from "@/components/ui/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
 
 interface ChatHeaderProps {
   selectedUser: {
@@ -13,6 +17,48 @@ interface ChatHeaderProps {
 }
 
 export const ChatHeader = ({ selectedUser, onBack }: ChatHeaderProps) => {
+  const [isInCall, setIsInCall] = useState(false);
+  const { toast } = useToast();
+  const { user } = useAuth();
+
+  const handleVideoCall = async () => {
+    if (!user || !selectedUser) return;
+
+    try {
+      const { data, error } = await supabase
+        .from('calls')
+        .insert([
+          {
+            caller_id: user.id,
+            receiver_id: selectedUser.id,
+            status: 'active',
+            room_id: `${user.id}-${selectedUser.id}-${Date.now()}`
+          }
+        ])
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      setIsInCall(true);
+      toast({
+        title: "Video call started",
+        description: "Connecting to peer...",
+      });
+
+      // Here you would initialize WebRTC connection
+      // This is a placeholder for the actual WebRTC implementation
+      console.log("Starting video call with room ID:", data.room_id);
+
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Failed to start video call",
+      });
+    }
+  };
+
   return (
     <div className="border-b p-4 flex items-center gap-4">
       {onBack && (
@@ -34,7 +80,11 @@ export const ChatHeader = ({ selectedUser, onBack }: ChatHeaderProps) => {
             <Button variant="ghost" size="icon">
               <Phone className="h-5 w-5" />
             </Button>
-            <Button variant="ghost" size="icon">
+            <Button 
+              variant={isInCall ? "destructive" : "ghost"} 
+              size="icon"
+              onClick={handleVideoCall}
+            >
               <Video className="h-5 w-5" />
             </Button>
           </div>

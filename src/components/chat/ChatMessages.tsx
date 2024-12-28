@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { MessageList } from "./MessageList";
 import { MessageInput } from "./MessageInput";
 import { useMessageHandler } from "./MessageHandler";
+import { Snowfall } from "../ui/snowfall";
 
 interface ChatMessagesProps {
   currentUserId: string | undefined;
@@ -18,7 +19,6 @@ export const ChatMessages = ({
 }: ChatMessagesProps) => {
   const [privateKey, setPrivateKey] = useState<CryptoKey>();
 
-  // Fetch messages with proper null handling
   const { data: messages = [] } = useQuery({
     queryKey: ['messages', selectedUserId, currentUserId],
     queryFn: async () => {
@@ -45,10 +45,7 @@ export const ChatMessages = ({
         .or(`user_id.eq.${currentUserId},user_id.eq.${selectedUserId}`)
         .order('created_at', { ascending: true });
 
-      if (error) {
-        console.error('Error fetching messages:', error);
-        throw error;
-      }
+      if (error) throw error;
       return data;
     },
     enabled: !!currentUserId && !!selectedUserId,
@@ -64,7 +61,8 @@ export const ChatMessages = ({
   });
 
   return (
-    <>
+    <div className="relative flex-1 flex flex-col bg-gradient-to-b from-blue-50 to-white dark:from-blue-950 dark:to-gray-950">
+      <Snowfall />
       <div className="flex-1 overflow-hidden">
         <MessageList 
           messages={messages} 
@@ -73,6 +71,6 @@ export const ChatMessages = ({
         />
       </div>
       <MessageInput onSendMessage={(content, fileUrl) => sendMessage({ content, fileUrl })} />
-    </>
+    </div>
   );
 };
