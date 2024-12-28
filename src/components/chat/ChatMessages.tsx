@@ -4,7 +4,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { MessageList } from "./MessageList";
 import { MessageInput } from "./MessageInput";
 import { useMessageHandler } from "./MessageHandler";
-import { Snowfall } from "../ui/snowfall";
 
 interface ChatMessagesProps {
   currentUserId: string | undefined;
@@ -62,7 +61,6 @@ export const ChatMessages = ({
 
   return (
     <div className="relative flex-1 flex flex-col bg-gradient-to-b from-blue-50 to-white dark:from-blue-950 dark:to-gray-950">
-      <Snowfall />
       <div className="flex-1 overflow-hidden">
         <MessageList 
           messages={messages} 

@@ -2,18 +2,32 @@ import { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 interface FollowButtonProps {
   userId: string;
   currentUserId: string;
-  isFollowing: boolean;
 }
 
-export const FollowButton = ({ userId, currentUserId, isFollowing }: FollowButtonProps) => {
+export const FollowButton = ({ userId, currentUserId }: FollowButtonProps) => {
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  const { data: isFollowing } = useQuery({
+    queryKey: ['isFollowing', currentUserId, userId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('follows')
+        .select('follower_id')
+        .eq('follower_id', currentUserId)
+        .eq('following_id', userId)
+        .maybeSingle();
+      
+      if (error) throw error;
+      return !!data;
+    },
+  });
 
   const handleFollow = async () => {
     if (!currentUserId || loading) return;
@@ -39,7 +53,8 @@ export const FollowButton = ({ userId, currentUserId, isFollowing }: FollowButto
         if (error) throw error;
       }
       
-      queryClient.invalidateQueries({ queryKey: ['profile', userId] });
+      queryClient.invalidateQueries({ queryKey: ['isFollowing'] });
+      queryClient.invalidateQueries({ queryKey: ['profile-stats'] });
       queryClient.invalidateQueries({ queryKey: ['follows'] });
       
       toast({
@@ -62,6 +77,7 @@ export const FollowButton = ({ userId, currentUserId, isFollowing }: FollowButto
       variant={isFollowing ? "outline" : "default"}
       onClick={handleFollow}
       disabled={loading || userId === currentUserId}
+      size="sm"
     >
       {isFollowing ? "Following" : "Follow"}
     </Button>

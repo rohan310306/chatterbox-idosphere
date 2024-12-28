@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { useState } from "react";
-import { Paperclip } from "lucide-react";
+import { useState, useRef } from "react";
+import { Paperclip, Camera } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/components/ui/use-toast";
 
@@ -12,6 +12,8 @@ interface MessageInputProps {
 export const MessageInput = ({ onSendMessage }: MessageInputProps) => {
   const [newMessage, setNewMessage] = useState("");
   const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -21,9 +23,8 @@ export const MessageInput = ({ onSendMessage }: MessageInputProps) => {
     setNewMessage("");
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (file: File) => {
     try {
-      const file = e.target.files?.[0];
       if (!file) return;
 
       setUploading(true);
@@ -70,8 +71,29 @@ export const MessageInput = ({ onSendMessage }: MessageInputProps) => {
           <input
             type="file"
             className="hidden"
-            onChange={handleFileUpload}
+            onChange={(e) => e.target.files?.[0] && handleFileUpload(e.target.files[0])}
             disabled={uploading}
+            ref={fileInputRef}
+          />
+        </label>
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="shrink-0"
+        disabled={uploading}
+      >
+        <label className="cursor-pointer">
+          <Camera className="h-5 w-5" />
+          <input
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={(e) => e.target.files?.[0] && handleFileUpload(e.target.files[0])}
+            disabled={uploading}
+            ref={cameraInputRef}
           />
         </label>
       </Button>
