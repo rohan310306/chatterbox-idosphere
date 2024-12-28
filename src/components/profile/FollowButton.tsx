@@ -21,17 +21,22 @@ export const FollowButton = ({ userId, currentUserId, isFollowing }: FollowButto
     setLoading(true);
     try {
       if (isFollowing) {
-        await supabase
+        const { error } = await supabase
           .from('follows')
           .delete()
           .eq('follower_id', currentUserId)
           .eq('following_id', userId);
+          
+        if (error) throw error;
       } else {
-        await supabase
+        const { error } = await supabase
           .from('follows')
-          .insert([
-            { follower_id: currentUserId, following_id: userId }
-          ]);
+          .insert({
+            follower_id: currentUserId,
+            following_id: userId
+          });
+          
+        if (error) throw error;
       }
       
       queryClient.invalidateQueries({ queryKey: ['profile', userId] });

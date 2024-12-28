@@ -7,12 +7,15 @@ import { useToast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 
+interface SelectedUser {
+  id: string;
+  username: string;
+  avatar_url: string;
+  last_seen: string;
+}
+
 interface ChatHeaderProps {
-  selectedUser: {
-    username: string;
-    avatar_url: string;
-    last_seen: string;
-  } | null;
+  selectedUser: SelectedUser | null;
   onBack?: () => void;
 }
 
@@ -46,8 +49,6 @@ export const ChatHeader = ({ selectedUser, onBack }: ChatHeaderProps) => {
         description: "Connecting to peer...",
       });
 
-      // Here you would initialize WebRTC connection
-      // This is a placeholder for the actual WebRTC implementation
       console.log("Starting video call with room ID:", data.room_id);
 
     } catch (error) {
