@@ -2,12 +2,22 @@ import { ContactList } from "@/components/chat/ContactList";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useToast } from "@/hooks/use-toast";
 
 const ContactSearch = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
 
   const handleSelectUser = (userId: string) => {
-    window.location.href = `/?userId=${userId}`;
+    try {
+      navigate(`/?userId=${userId}`);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to navigate to chat",
+        variant: "destructive",
+      });
+    }
   };
 
   return (
