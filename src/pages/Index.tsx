@@ -14,7 +14,6 @@ const Index = () => {
   const isMobile = useIsMobile();
   const [showChat, setShowChat] = useState(!isMobile);
 
-  // Update user's online status and last seen
   useEffect(() => {
     const updatePresence = async () => {
       if (user) {
@@ -64,12 +63,12 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-gradient-snow transition-colors duration-300">
       <div className="max-w-7xl mx-auto h-screen flex flex-col">
         <UserHeader user={user} onSignOut={handleSignOut} />
         <div className="flex-1 flex overflow-hidden">
           {/* Sidebar */}
-          <div className={`${isMobile && showChat ? 'hidden' : 'flex'} w-full md:w-1/3 flex-col border-r`}>
+          <div className={`${isMobile && showChat ? 'hidden' : 'flex'} w-full md:w-1/3 flex-col border-r bg-gradient-card`}>
             <div className="p-4">
               <ContactList 
                 onSelectUser={handleSelectUser} 
@@ -79,7 +78,7 @@ const Index = () => {
           </div>
           
           {/* Chat Area */}
-          <div className={`${isMobile && !showChat ? 'hidden' : 'flex'} flex-1 flex-col`}>
+          <div className={`${isMobile && !showChat ? 'hidden' : 'flex'} flex-1 flex-col bg-gradient-card`}>
             {selectedUserId ? (
               <>
                 {user && (
