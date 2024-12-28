@@ -19,7 +19,7 @@ export const FollowButton = ({ userId, currentUserId }: FollowButtonProps) => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('follows')
-        .select('follower_id')
+        .select('follower_id, following_id')
         .eq('follower_id', currentUserId)
         .eq('following_id', userId)
         .maybeSingle();
