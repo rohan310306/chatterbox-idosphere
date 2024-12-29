@@ -4,14 +4,25 @@ import { ImagePlus } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/lib/auth";
 
 export const StoryUploader = () => {
   const [uploading, setUploading] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   const handleUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     try {
+      if (!user) {
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "You must be logged in to upload stories",
+        });
+        return;
+      }
+
       setUploading(true);
       const file = event.target.files?.[0];
       if (!file) return;
@@ -20,7 +31,7 @@ export const StoryUploader = () => {
       const fileExt = file.name.split('.').pop();
       const filePath = `${crypto.randomUUID()}.${fileExt}`;
       
-      const { error: uploadError, data } = await supabase.storage
+      const { error: uploadError } = await supabase.storage
         .from('stories')
         .upload(filePath, file);
 
@@ -31,10 +42,13 @@ export const StoryUploader = () => {
         .from('stories')
         .getPublicUrl(filePath);
 
-      // Create story record
+      // Create story record with user_id
       const { error: dbError } = await supabase
         .from('stories')
-        .insert([{ media_url: publicUrl }]);
+        .insert([{ 
+          media_url: publicUrl,
+          user_id: user.id 
+        }]);
 
       if (dbError) throw dbError;
 
@@ -44,6 +58,7 @@ export const StoryUploader = () => {
         description: "Your story has been uploaded!",
       });
     } catch (error) {
+      console.error('Upload error:', error);
       toast({
         variant: "destructive",
         title: "Error",
