@@ -7,12 +7,14 @@ import { ChatContainer } from "@/components/chat/ChatContainer";
 import { VoiceCall } from "@/components/chat/VoiceCall";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Navigation } from "@/components/layout/Navigation";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
 
 const Index = () => {
   const { user } = useAuth();
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const isMobile = useIsMobile();
-  const [showChat, setShowChat] = useState(!isMobile);
+  const [showChat, setShowChat] = useState(false);
 
   useEffect(() => {
     const updatePresence = async () => {
@@ -67,9 +69,9 @@ const Index = () => {
       <div className="max-w-7xl mx-auto h-screen flex flex-col">
         <UserHeader user={user} onSignOut={handleSignOut} />
         <div className="flex-1 flex overflow-hidden">
-          {/* Sidebar */}
+          {/* Contact List */}
           <div className={`${isMobile && showChat ? 'hidden' : 'flex'} w-full md:w-1/3 flex-col border-r bg-gradient-card`}>
-            <div className="p-4">
+            <div className="p-4 flex-1 overflow-y-auto">
               <ContactList 
                 onSelectUser={handleSelectUser} 
                 selectedUserId={selectedUserId}
@@ -81,6 +83,16 @@ const Index = () => {
           <div className={`${isMobile && !showChat ? 'hidden' : 'flex'} flex-1 flex-col bg-gradient-card`}>
             {selectedUserId ? (
               <>
+                {isMobile && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="m-2"
+                    onClick={handleBack}
+                  >
+                    <ArrowLeft className="h-5 w-5" />
+                  </Button>
+                )}
                 {user && (
                   <VoiceCall 
                     receiverId={selectedUserId} 
