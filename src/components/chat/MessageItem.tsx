@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"; // Added missing useEffect import
+import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { MessageAvatar } from "./message/MessageAvatar";
 import { MessageContent } from "./message/MessageContent";
@@ -95,7 +95,7 @@ export const MessageItem = ({ message, currentUserId, privateKey }: MessageItemP
       <MessageAvatar 
         avatarUrl={message.profiles?.avatar_url}
         username={message.profiles?.username}
-        lastSeen={message.profiles?.last_seen}
+        userId={message.user_id}
       />
       <div className={`flex flex-col ${isOwnMessage ? "items-end" : ""}`}>
         <span className="text-sm text-muted-foreground mb-1">
