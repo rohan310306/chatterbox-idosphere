@@ -8,10 +8,11 @@ import { VoiceCall } from "@/components/chat/VoiceCall";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Navigation } from "@/components/layout/Navigation";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, MessageSquare } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const Index = () => {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const isMobile = useIsMobile();
   const [showChat, setShowChat] = useState(false);
@@ -64,6 +65,20 @@ const Index = () => {
     }
   };
 
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-snow p-4">
+        <div className="max-w-7xl mx-auto space-y-4">
+          <Skeleton className="h-16 w-full" />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <Skeleton className="h-[calc(100vh-8rem)]" />
+            <Skeleton className="h-[calc(100vh-8rem)] md:col-span-2" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-snow transition-colors duration-300">
       <div className="max-w-7xl mx-auto h-screen flex flex-col">
@@ -106,8 +121,14 @@ const Index = () => {
                 />
               </>
             ) : (
-              <div className="flex items-center justify-center h-full text-muted-foreground">
-                Select a contact to start chatting
+              <div className="flex flex-col items-center justify-center h-full text-muted-foreground space-y-4">
+                <MessageSquare className="h-12 w-12" />
+                <p>Select a contact to start chatting</p>
+                {isMobile && (
+                  <Button onClick={() => setShowChat(false)}>
+                    View Contacts
+                  </Button>
+                )}
               </div>
             )}
           </div>
