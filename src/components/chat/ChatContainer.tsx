@@ -15,21 +15,6 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
   const [privateKey, setPrivateKey] = useState<CryptoKey>();
   const queryClient = useQueryClient();
   
-  // Fetch selected user's profile
-  const { data: selectedUser } = useQuery({
-    queryKey: ['user', selectedUserId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('id, username, avatar_url, last_seen')
-        .eq('id', selectedUserId)
-        .single();
-      
-      if (error) throw error;
-      return data;
-    },
-  });
-
   // Real-time updates
   useEffect(() => {
     if (!currentUserId || !selectedUserId) return;
@@ -57,7 +42,7 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
 
   return (
     <div className="flex flex-col h-full">
-      <ChatHeader selectedUser={selectedUser} onBack={onBack} />
+      <ChatHeader userId={selectedUserId} onBack={onBack} />
       <ChatContactManager currentUserId={currentUserId} selectedUserId={selectedUserId} />
       <ChatMessages 
         currentUserId={currentUserId}

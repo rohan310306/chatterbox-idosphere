@@ -1,10 +1,28 @@
 import { format } from "date-fns";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 interface OnlineStatusProps {
-  lastSeen: string | null;
+  userId: string;
 }
 
-export const OnlineStatus = ({ lastSeen }: OnlineStatusProps) => {
+export const OnlineStatus = ({ userId }: OnlineStatusProps) => {
+  const { data: profile } = useQuery({
+    queryKey: ["profile", userId, "lastSeen"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("last_seen")
+        .eq("id", userId)
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const lastSeen = profile?.last_seen;
+  
   if (!lastSeen) return <span className="text-xs text-muted-foreground mt-1">Offline</span>;
   
   const lastSeenDate = new Date(lastSeen);
