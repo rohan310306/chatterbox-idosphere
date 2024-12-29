@@ -96,7 +96,7 @@ export const ContactList = ({ onSelectUser, selectedUserId }: ContactListProps) 
                 </Avatar>
                 <div className="flex flex-col">
                   <span className="font-medium">{profile.username}</span>
-                  <OnlineStatus lastSeen={profile.last_seen} />
+                  <OnlineStatus userId={profile.id} />
                 </div>
               </div>
             </div>
@@ -122,7 +122,7 @@ export const ContactList = ({ onSelectUser, selectedUserId }: ContactListProps) 
                 </Avatar>
                 <div className="flex flex-col">
                   <span className="font-medium">{profile.username}</span>
-                  <OnlineStatus lastSeen={profile.last_seen} />
+                  <OnlineStatus userId={profile.id} />
                 </div>
               </div>
             </div>

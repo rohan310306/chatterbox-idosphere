@@ -10,6 +10,8 @@ export const OnlineStatus = ({ userId }: OnlineStatusProps) => {
   const { data: profile } = useQuery({
     queryKey: ["profile", userId, "lastSeen"],
     queryFn: async () => {
+      if (!userId) return null;
+      
       const { data, error } = await supabase
         .from("profiles")
         .select("last_seen")
@@ -19,6 +21,7 @@ export const OnlineStatus = ({ userId }: OnlineStatusProps) => {
       if (error) throw error;
       return data;
     },
+    enabled: !!userId,
   });
 
   const lastSeen = profile?.last_seen;
