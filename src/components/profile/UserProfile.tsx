@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { FollowList } from "./FollowList";
 import { useAuth } from "@/lib/auth";
-import { FollowButton } from "./FollowButton";
+import { ProfileActions } from "./ProfileActions";
 
 export const UserProfile = ({ profile }: { profile: any }) => {
   const { user } = useAuth();
@@ -43,9 +43,7 @@ export const UserProfile = ({ profile }: { profile: any }) => {
         <div className="space-y-4">
           <div className="flex items-center gap-4">
             <h1 className="text-2xl font-bold">{profile.username}</h1>
-            {user && user.id !== profile.id && (
-              <FollowButton userId={profile.id} currentUserId={user.id} />
-            )}
+            {user && <ProfileActions userId={profile.id} currentUserId={user.id} />}
           </div>
           <div className="flex gap-8">
             <div>

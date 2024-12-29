@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { UserPlus, UserMinus } from "lucide-react";
 
 interface FollowButtonProps {
   userId: string;
@@ -79,7 +80,17 @@ export const FollowButton = ({ userId, currentUserId }: FollowButtonProps) => {
       disabled={loading || userId === currentUserId}
       size="sm"
     >
-      {isFollowing ? "Following" : "Follow"}
+      {isFollowing ? (
+        <>
+          <UserMinus className="h-4 w-4 mr-2" />
+          Following
+        </>
+      ) : (
+        <>
+          <UserPlus className="h-4 w-4 mr-2" />
+          Follow
+        </>
+      )}
     </Button>
   );
 };
