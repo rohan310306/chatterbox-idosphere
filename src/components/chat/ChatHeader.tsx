@@ -1,53 +1,33 @@
-import { Link } from "react-router-dom";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { OnlineStatus } from "./OnlineStatus";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft, User } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { VoiceCall } from "./VoiceCall";
+import { Link } from "react-router-dom";
 
 interface ChatHeaderProps {
-  userId: string;
-  onBack?: () => void;
+  user: {
+    id: string;
+    username: string;
+    avatar_url: string;
+    is_online?: boolean;
+    last_seen?: string;
+  };
+  currentUserId: string;
 }
 
-export const ChatHeader = ({ userId, onBack }: ChatHeaderProps) => {
-  const { data: profile } = useQuery({
-    queryKey: ["profile", userId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", userId)
-        .single();
-
-      if (error) throw error;
-      return data;
-    },
-  });
-
-  if (!profile) return null;
-
+export const ChatHeader = ({ user, currentUserId }: ChatHeaderProps) => {
   return (
-    <div className="border-b p-4 flex items-center gap-4">
-      {onBack && (
-        <Button variant="ghost" size="icon" onClick={onBack}>
-          <ArrowLeft className="h-5 w-5" />
-        </Button>
-      )}
-      <Avatar>
-        <AvatarImage src={profile.avatar_url} />
-        <AvatarFallback>{profile.username?.[0]}</AvatarFallback>
-      </Avatar>
-      <div className="flex-1">
-        <div className="font-semibold">{profile.username}</div>
-        <OnlineStatus userId={userId} />
-      </div>
-      <Link to={`/profile/${userId}`}>
-        <Button variant="ghost" size="icon">
-          <User className="h-5 w-5" />
-        </Button>
+    <div className="flex items-center justify-between border-b p-4">
+      <Link to={`/profile/${user.id}`} className="flex items-center gap-3">
+        <Avatar>
+          <AvatarImage src={user.avatar_url} />
+          <AvatarFallback>{user.username?.[0]}</AvatarFallback>
+        </Avatar>
+        <div>
+          <div className="font-semibold">{user.username}</div>
+          <OnlineStatus isOnline={user.is_online} lastSeen={user.last_seen} />
+        </div>
       </Link>
+      <VoiceCall receiverId={user.id} currentUserId={currentUserId} />
     </div>
   );
 };
