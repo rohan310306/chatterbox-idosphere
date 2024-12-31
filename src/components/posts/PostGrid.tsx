@@ -5,12 +5,17 @@ import { CreatePostButton } from "./CreatePostButton";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 
-export const PostGrid = ({ userId }: { userId?: string }) => {
+interface PostGridProps {
+  userId?: string;
+  posts?: any[];
+}
+
+export const PostGrid = ({ userId, posts: providedPosts }: PostGridProps) => {
   const { user } = useAuth();
   const { toast } = useToast();
   const isOwnProfile = user?.id === userId;
 
-  const { data: posts, isLoading, error } = useQuery({
+  const { data: fetchedPosts, isLoading, error } = useQuery({
     queryKey: ["posts", userId],
     queryFn: async () => {
       if (!userId) throw new Error("User ID is required");
@@ -28,14 +33,11 @@ export const PostGrid = ({ userId }: { userId?: string }) => {
       if (error) throw error;
       return data;
     },
-    enabled: !!userId,
-    meta: {
-      errorMessage: "Failed to load posts"
-    },
-    retry: 1
+    enabled: !!userId && !providedPosts,
   });
 
-  // Show error toast when query fails
+  const posts = providedPosts || fetchedPosts;
+
   if (error) {
     toast({
       title: "Error",
@@ -48,7 +50,7 @@ export const PostGrid = ({ userId }: { userId?: string }) => {
     return (
       <div className="space-y-8">
         {isOwnProfile && <CreatePostButton />}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-4">
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-64 bg-muted animate-pulse rounded-lg" />
           ))}
@@ -71,7 +73,7 @@ export const PostGrid = ({ userId }: { userId?: string }) => {
   return (
     <div className="space-y-8">
       {isOwnProfile && <CreatePostButton />}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-4">
         {posts.map((post) => (
           <PostCard key={post.id} post={post} />
         ))}
