@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
-import { X, Circle, Trophy } from "lucide-react";
+import { GameBoard } from "./GameBoard";
+import { GameStatus } from "./GameStatus";
 
-interface GameProps {
+interface TicTacToeProps {
   gameId?: string;
   opponentId?: string;
   onClose: () => void;
 }
 
-export const TicTacToe = ({ gameId, opponentId, onClose }: GameProps) => {
+export const TicTacToe = ({ gameId, opponentId, onClose }: TicTacToeProps) => {
   const { user } = useAuth();
   const { toast } = useToast();
   const [game, setGame] = useState<any>(null);
@@ -35,6 +35,7 @@ export const TicTacToe = ({ gameId, opponentId, onClose }: GameProps) => {
           player2_id: opponentId,
           current_turn: user?.id,
           status: "in_progress",
+          board: Array(9).fill(null)
         })
         .select()
         .single();
@@ -55,7 +56,7 @@ export const TicTacToe = ({ gameId, opponentId, onClose }: GameProps) => {
     try {
       const { data, error } = await supabase
         .from("games")
-        .select("*")
+        .select()
         .eq("id", gameId)
         .single();
 
@@ -94,16 +95,10 @@ export const TicTacToe = ({ gameId, opponentId, onClose }: GameProps) => {
   };
 
   const makeMove = async (index: number) => {
-    if (
-      game.status === "completed" ||
-      game.current_turn !== user?.id ||
-      game.board[index]
-    ) {
-      return;
-    }
+    if (!user?.id || !game) return;
 
     const newBoard = [...game.board];
-    newBoard[index] = game.player1_id === user?.id ? "X" : "O";
+    newBoard[index] = game.player1_id === user.id ? "X" : "O";
 
     const winner = checkWinner(newBoard);
     const isDraw = !winner && newBoard.every((cell) => cell !== null);
@@ -114,10 +109,10 @@ export const TicTacToe = ({ gameId, opponentId, onClose }: GameProps) => {
         .update({
           board: newBoard,
           current_turn:
-            game.player1_id === user?.id ? game.player2_id : game.player1_id,
+            game.player1_id === user.id ? game.player2_id : game.player1_id,
           status: winner || isDraw ? "completed" : "in_progress",
           winner_id: winner
-            ? game.player1_id === user?.id
+            ? game.player1_id === user.id
               ? game.player1_id
               : game.player2_id
             : null,
@@ -147,16 +142,21 @@ export const TicTacToe = ({ gameId, opponentId, onClose }: GameProps) => {
     ];
 
     for (const [a, b, c] of lines) {
-      if (
-        board[a] &&
-        board[a] === board[b] &&
-        board[a] === board[c]
-      ) {
+      if (board[a] && board[a] === board[b] && board[a] === board[c]) {
         return true;
       }
     }
 
     return false;
+  };
+
+  const isMovePossible = (index: number) => {
+    if (!user?.id || !game) return true;
+    return (
+      game.status === "completed" ||
+      game.current_turn !== user.id ||
+      game.board[index] !== null
+    );
   };
 
   if (loading) {
@@ -165,64 +165,19 @@ export const TicTacToe = ({ gameId, opponentId, onClose }: GameProps) => {
 
   return (
     <div className="p-4 bg-gradient-to-br from-purple-50 to-indigo-50 dark:from-purple-900 dark:to-indigo-900 rounded-lg shadow-xl">
-      <div className="text-center mb-4">
-        <h3 className="text-lg font-semibold">
-          {game.status === "completed"
-            ? game.winner_id
-              ? game.winner_id === user?.id
-                ? "You Won! 🎉"
-                : "You Lost!"
-              : "It's a Draw!"
-            : game.current_turn === user?.id
-            ? "Your Turn"
-            : "Opponent's Turn"}
-        </h3>
-      </div>
-
-      <div className="grid grid-cols-3 gap-2 mb-4">
-        {game.board.map((cell: string | null, index: number) => (
-          <button
-            key={index}
-            onClick={() => makeMove(index)}
-            disabled={
-              game.status === "completed" ||
-              game.current_turn !== user?.id ||
-              cell !== null
-            }
-            className={`h-20 w-20 flex items-center justify-center rounded-lg 
-              ${
-                cell
-                  ? "bg-white dark:bg-gray-800"
-                  : "bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600"
-              } 
-              transition-colors duration-200 shadow-md`}
-          >
-            {cell === "X" ? (
-              <X className="w-8 h-8 text-blue-500" />
-            ) : cell === "O" ? (
-              <Circle className="w-8 h-8 text-red-500" />
-            ) : null}
-          </button>
-        ))}
-      </div>
-
-      {game.status === "completed" && (
-        <div className="flex justify-center">
-          <Button
-            onClick={onClose}
-            className="bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-600 hover:to-indigo-600 text-white"
-          >
-            {game.winner_id ? (
-              <>
-                <Trophy className="w-4 h-4 mr-2" />
-                {game.winner_id === user?.id ? "Play Again" : "Try Again"}
-              </>
-            ) : (
-              "New Game"
-            )}
-          </Button>
-        </div>
-      )}
+      <GameStatus
+        status={game.status}
+        winnerId={game.winner_id}
+        currentUserId={user?.id}
+        currentTurn={game.current_turn}
+        onClose={onClose}
+      />
+      
+      <GameBoard
+        board={game.board}
+        onMove={makeMove}
+        isDisabled={isMovePossible}
+      />
     </div>
   );
 };

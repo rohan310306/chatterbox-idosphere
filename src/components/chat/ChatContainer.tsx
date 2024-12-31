@@ -4,33 +4,34 @@ import { MessageList } from "./MessageList";
 import { MessageInput } from "./MessageInput";
 import { TicTacToe } from "../game/TicTacToe";
 import { Button } from "../ui/button";
-import { GameController } from "lucide-react";
+import { Gamepad2 } from "lucide-react";
 
 interface ChatContainerProps {
-  userId: string;
+  currentUserId?: string;
+  selectedUserId: string;
   onBack: () => void;
 }
 
-export const ChatContainer = ({ userId, onBack }: ChatContainerProps) => {
+export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatContainerProps) => {
   const [showGame, setShowGame] = useState(false);
   const [gameId, setGameId] = useState<string>();
 
   return (
     <div className="flex-1 flex flex-col h-full">
-      <ChatHeader userId={userId} onBack={onBack} />
+      <ChatHeader user={selectedUserId} onBack={onBack} />
       
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {showGame && (
           <TicTacToe
             gameId={gameId}
-            opponentId={userId}
+            opponentId={selectedUserId}
             onClose={() => {
               setShowGame(false);
               setGameId(undefined);
             }}
           />
         )}
-        <MessageList userId={userId} />
+        <MessageList user={selectedUserId} />
       </div>
 
       <div className="p-4 border-t dark:border-gray-800">
@@ -41,11 +42,11 @@ export const ChatContainer = ({ userId, onBack }: ChatContainerProps) => {
             onClick={() => setShowGame(true)}
             className="flex items-center gap-2"
           >
-            <GameController className="w-4 h-4" />
+            <Gamepad2 className="w-4 h-4" />
             {showGame ? "Hide Game" : "Play Game"}
           </Button>
         </div>
-        <MessageInput userId={userId} />
+        <MessageInput user={selectedUserId} />
       </div>
     </div>
   );

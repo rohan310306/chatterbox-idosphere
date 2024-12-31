@@ -212,6 +212,85 @@ export type Database = {
           },
         ]
       }
+      games: {
+        Row: {
+          board: string[]
+          created_at: string
+          current_turn: string | null
+          id: string
+          player1_id: string
+          player2_id: string | null
+          status: string | null
+          updated_at: string
+          winner_id: string | null
+        }
+        Insert: {
+          board?: string[]
+          created_at?: string
+          current_turn?: string | null
+          id?: string
+          player1_id: string
+          player2_id?: string | null
+          status?: string | null
+          updated_at?: string
+          winner_id?: string | null
+        }
+        Update: {
+          board?: string[]
+          created_at?: string
+          current_turn?: string | null
+          id?: string
+          player1_id?: string
+          player2_id?: string | null
+          status?: string | null
+          updated_at?: string
+          winner_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "games_player1_id_fkey"
+            columns: ["player1_id"]
+            isOneToOne: false
+            referencedRelation: "profile_stats"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "games_player1_id_fkey"
+            columns: ["player1_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "games_player2_id_fkey"
+            columns: ["player2_id"]
+            isOneToOne: false
+            referencedRelation: "profile_stats"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "games_player2_id_fkey"
+            columns: ["player2_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "games_winner_id_fkey"
+            columns: ["winner_id"]
+            isOneToOne: false
+            referencedRelation: "profile_stats"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "games_winner_id_fkey"
+            columns: ["winner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_members: {
         Row: {
           group_id: string
