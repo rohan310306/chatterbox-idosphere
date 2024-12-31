@@ -14,7 +14,7 @@ export const OnlineStatus = ({ userId }: OnlineStatusProps) => {
       
       const { data, error } = await supabase
         .from("profiles")
-        .select("last_seen")
+        .select("last_seen, is_online")
         .eq("id", userId)
         .single();
 
@@ -24,17 +24,16 @@ export const OnlineStatus = ({ userId }: OnlineStatusProps) => {
     enabled: !!userId,
   });
 
-  const lastSeen = profile?.last_seen;
+  if (!profile?.last_seen) return <span className="text-xs text-muted-foreground mt-1">Offline</span>;
   
-  if (!lastSeen) return <span className="text-xs text-muted-foreground mt-1">Offline</span>;
-  
-  const lastSeenDate = new Date(lastSeen);
+  const lastSeenDate = new Date(profile.last_seen);
   const now = new Date();
   const diff = now.getTime() - lastSeenDate.getTime();
   const minutes = Math.floor(diff / 60000);
   
   let status = "Offline";
-  if (minutes < 1) status = "Online";
+  if (profile.is_online) status = "Online";
+  else if (minutes < 1) status = "Just now";
   else if (minutes < 60) status = `Last seen ${minutes} min ago`;
   else status = `Last seen ${format(lastSeenDate, 'h:mm a')}`;
 
