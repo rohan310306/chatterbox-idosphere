@@ -5,6 +5,8 @@ import { MessageInput } from "./MessageInput";
 import { TicTacToe } from "../game/TicTacToe";
 import { Button } from "../ui/button";
 import { Gamepad2 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 interface ChatContainerProps {
   currentUserId?: string;
@@ -16,9 +18,30 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
   const [showGame, setShowGame] = useState(false);
   const [gameId, setGameId] = useState<string>();
 
+  const { data: selectedUser } = useQuery({
+    queryKey: ['user', selectedUserId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, username, avatar_url, last_seen')
+        .eq('id', selectedUserId)
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!selectedUserId,
+  });
+
   return (
     <div className="flex-1 flex flex-col h-full">
-      <ChatHeader userId={selectedUserId} onBack={onBack} />
+      {selectedUser && (
+        <ChatHeader 
+          user={selectedUser} 
+          currentUserId={currentUserId || ''} 
+          onBack={onBack} 
+        />
+      )}
       
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {showGame && (
