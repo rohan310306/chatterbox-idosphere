@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { ChatHeader } from "./ChatHeader";
-import { MessageList } from "./MessageList";
-import { MessageInput } from "./MessageInput";
+import { ChatMessages } from "./ChatMessages";
 import { TicTacToe } from "../game/TicTacToe";
 import { Button } from "../ui/button";
 import { Gamepad2 } from "lucide-react";
@@ -17,6 +16,7 @@ interface ChatContainerProps {
 export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatContainerProps) => {
   const [showGame, setShowGame] = useState(false);
   const [gameId, setGameId] = useState<string>();
+  const [privateKey, setPrivateKey] = useState<CryptoKey>();
 
   const { data: selectedUser } = useQuery({
     queryKey: ['user', selectedUserId],
@@ -54,10 +54,13 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
             }}
           />
         )}
-        <MessageList 
-          messages={[]} 
-          currentUserId={currentUserId} 
-        />
+        {currentUserId && (
+          <ChatMessages 
+            currentUserId={currentUserId}
+            selectedUserId={selectedUserId}
+            onPrivateKeyGenerated={setPrivateKey}
+          />
+        )}
       </div>
 
       <div className="p-4 border-t dark:border-gray-800">
@@ -72,7 +75,6 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
             {showGame ? "Hide Game" : "Play Game"}
           </Button>
         </div>
-        <MessageInput onSendMessage={() => {}} />
       </div>
     </div>
   );
