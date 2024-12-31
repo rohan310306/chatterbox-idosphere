@@ -11,7 +11,7 @@
     --card-foreground: 222.2 84% 4.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
-    --primary: 199 89% 48%;
+    --primary: 267 75% 75%;
     --primary-foreground: 210 40% 98%;
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
@@ -23,16 +23,16 @@
     --destructive-foreground: 210 40% 98%;
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 199 89% 48%;
-    --radius: 0.75rem;
+    --ring: 267 75% 75%;
+    --radius: 1rem;
     --sidebar-background: 210 40% 98%;
     --sidebar-foreground: 222.2 84% 4.9%;
-    --sidebar-primary: 199 89% 48%;
+    --sidebar-primary: 267 75% 75%;
     --sidebar-primary-foreground: 210 40% 98%;
     --sidebar-accent: 210 40% 96.1%;
     --sidebar-accent-foreground: 222.2 47.4% 11.2%;
     --sidebar-border: 214.3 31.8% 91.4%;
-    --sidebar-ring: 199 89% 48%;
+    --sidebar-ring: 267 75% 75%;
   }
 
   .dark {
@@ -76,20 +76,47 @@
   }
 }
 
-/* Spotify-like gradients */
+/* Enhanced Gradients */
 .bg-gradient-snow {
-  @apply bg-gradient-to-br from-blue-50 to-blue-100 dark:from-purple-900 dark:to-gray-900;
+  @apply bg-gradient-to-br from-purple-50 via-blue-50 to-purple-100 dark:from-purple-900 dark:via-gray-900 dark:to-purple-950;
 }
 
 .bg-gradient-card {
-  @apply bg-gradient-to-br from-white/50 to-white/30 dark:from-white/10 dark:to-white/5;
+  @apply bg-gradient-to-br from-white/80 via-white/60 to-white/40 dark:from-white/10 dark:via-white/5 dark:to-transparent backdrop-blur-md;
 }
 
 .glass-morphism {
-  @apply bg-white/10 backdrop-blur-md border border-white/20;
+  @apply bg-white/10 backdrop-blur-md border border-white/20 shadow-lg;
 }
 
 .neo-blur {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+}
+
+/* Hover Effects */
+.hover-scale {
+  @apply transition-transform duration-200 hover:scale-105;
+}
+
+/* Animations */
+.fade-in {
+  @apply animate-fade-in;
+}
+
+.fade-out {
+  @apply animate-fade-out;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-primary/20 rounded-full hover:bg-primary/30 transition-colors;
 }
