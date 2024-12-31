@@ -1,75 +1,52 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { ChatHeader } from "./ChatHeader";
-import { ChatMessages } from "./ChatMessages";
-import { ChatContactManager } from "./ChatContactManager";
+import { MessageList } from "./MessageList";
+import { MessageInput } from "./MessageInput";
+import { TicTacToe } from "../game/TicTacToe";
+import { Button } from "../ui/button";
+import { GameController } from "lucide-react";
 
 interface ChatContainerProps {
-  currentUserId: string | undefined;
-  selectedUserId: string;
-  onBack?: () => void;
+  userId: string;
+  onBack: () => void;
 }
 
-export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatContainerProps) => {
-  const [privateKey, setPrivateKey] = useState<CryptoKey>();
-  const queryClient = useQueryClient();
-  
-  const { data: selectedUser } = useQuery({
-    queryKey: ["profile", selectedUserId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", selectedUserId)
-        .single();
-
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!selectedUserId,
-  });
-
-  // Real-time updates
-  useEffect(() => {
-    if (!currentUserId || !selectedUserId) return;
-
-    const channel = supabase
-      .channel('messages-channel')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'messages',
-          filter: `user_id=in.(${currentUserId},${selectedUserId})`
-        },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ['messages'] });
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [queryClient, currentUserId, selectedUserId]);
-
-  if (!selectedUser) return null;
+export const ChatContainer = ({ userId, onBack }: ChatContainerProps) => {
+  const [showGame, setShowGame] = useState(false);
+  const [gameId, setGameId] = useState<string>();
 
   return (
-    <div className="flex flex-col h-full">
-      <ChatHeader 
-        user={selectedUser} 
-        currentUserId={currentUserId || ''} 
-        onBack={onBack}
-      />
-      <ChatContactManager currentUserId={currentUserId} selectedUserId={selectedUserId} />
-      <ChatMessages 
-        currentUserId={currentUserId}
-        selectedUserId={selectedUserId}
-        onPrivateKeyGenerated={setPrivateKey}
-      />
+    <div className="flex-1 flex flex-col h-full">
+      <ChatHeader userId={userId} onBack={onBack} />
+      
+      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        {showGame && (
+          <TicTacToe
+            gameId={gameId}
+            opponentId={userId}
+            onClose={() => {
+              setShowGame(false);
+              setGameId(undefined);
+            }}
+          />
+        )}
+        <MessageList userId={userId} />
+      </div>
+
+      <div className="p-4 border-t dark:border-gray-800">
+        <div className="flex gap-2 mb-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowGame(true)}
+            className="flex items-center gap-2"
+          >
+            <GameController className="w-4 h-4" />
+            {showGame ? "Hide Game" : "Play Game"}
+          </Button>
+        </div>
+        <MessageInput userId={userId} />
+      </div>
     </div>
   );
 };
