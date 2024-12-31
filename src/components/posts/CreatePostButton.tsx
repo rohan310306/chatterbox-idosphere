@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/lib/auth";
 
 export const CreatePostButton = () => {
   const [open, setOpen] = useState(false);
@@ -13,9 +14,19 @@ export const CreatePostButton = () => {
   const [caption, setCaption] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   const handleUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     try {
+      if (!user) {
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "You must be logged in to create a post",
+        });
+        return;
+      }
+
       setUploading(true);
       const file = event.target.files?.[0];
       if (!file) return;
@@ -35,7 +46,11 @@ export const CreatePostButton = () => {
 
       const { error: insertError } = await supabase
         .from('posts')
-        .insert([{ media_url: publicUrl, caption }]);
+        .insert([{ 
+          media_url: publicUrl, 
+          caption,
+          user_id: user.id 
+        }]);
 
       if (insertError) throw insertError;
 
@@ -47,10 +62,11 @@ export const CreatePostButton = () => {
         description: "Post created successfully!",
       });
     } catch (error) {
+      console.error('Upload error:', error);
       toast({
         variant: "destructive",
         title: "Error",
-        description: "Failed to create post",
+        description: error instanceof Error ? error.message : "Failed to create post",
       });
     } finally {
       setUploading(false);
