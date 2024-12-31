@@ -20,12 +20,12 @@ export const UserProfile = ({ profile }: { profile: any }) => {
           .then(({ count }) => count),
         supabase
           .from("follows")
-          .select("id", { count: "exact" })
+          .select("follower_id, following_id", { count: "exact" })
           .eq("following_id", profile.id)
           .then(({ count }) => count),
         supabase
           .from("follows")
-          .select("id", { count: "exact" })
+          .select("follower_id, following_id", { count: "exact" })
           .eq("follower_id", profile.id)
           .then(({ count }) => count),
       ]);
