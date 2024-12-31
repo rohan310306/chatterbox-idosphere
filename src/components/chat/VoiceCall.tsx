@@ -12,7 +12,6 @@ export const VoiceCall = ({ receiverId, currentUserId }: { receiverId: string; c
   const startScreenShare = async () => {
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
-      // Handle screen sharing stream (implement your WebRTC logic here)
       setIsScreenSharing(true);
       toast({
         title: "Screen sharing started",
@@ -28,7 +27,6 @@ export const VoiceCall = ({ receiverId, currentUserId }: { receiverId: string; c
   };
 
   const stopScreenShare = () => {
-    // Stop screen sharing (implement your WebRTC logic here)
     setIsScreenSharing(false);
     toast({
       title: "Screen sharing stopped",
@@ -38,6 +36,15 @@ export const VoiceCall = ({ receiverId, currentUserId }: { receiverId: string; c
 
   const handleCall = async () => {
     try {
+      if (currentUserId === receiverId) {
+        toast({
+          variant: "destructive",
+          title: "Invalid action",
+          description: "You cannot call yourself",
+        });
+        return;
+      }
+
       if (!isInCall) {
         const { error } = await supabase.from("calls").insert([
           {
@@ -48,6 +55,10 @@ export const VoiceCall = ({ receiverId, currentUserId }: { receiverId: string; c
         ]);
         if (error) throw error;
         setIsInCall(true);
+        toast({
+          title: "Call started",
+          description: "You are now in a call",
+        });
       } else {
         const { error } = await supabase
           .from("calls")
@@ -58,6 +69,10 @@ export const VoiceCall = ({ receiverId, currentUserId }: { receiverId: string; c
         if (isScreenSharing) {
           stopScreenShare();
         }
+        toast({
+          title: "Call ended",
+          description: "The call has been ended",
+        });
       }
     } catch (error) {
       toast({
@@ -65,6 +80,7 @@ export const VoiceCall = ({ receiverId, currentUserId }: { receiverId: string; c
         title: "Error",
         description: "Failed to manage call",
       });
+      console.error("Call error:", error);
     }
   };
 
