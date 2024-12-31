@@ -18,7 +18,7 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
 
   return (
     <div className="flex-1 flex flex-col h-full">
-      <ChatHeader user={selectedUserId} onBack={onBack} />
+      <ChatHeader userId={selectedUserId} onBack={onBack} />
       
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {showGame && (
@@ -31,7 +31,10 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
             }}
           />
         )}
-        <MessageList user={selectedUserId} />
+        <MessageList 
+          messages={[]} 
+          currentUserId={currentUserId} 
+        />
       </div>
 
       <div className="p-4 border-t dark:border-gray-800">
@@ -46,7 +49,7 @@ export const ChatContainer = ({ currentUserId, selectedUserId, onBack }: ChatCon
             {showGame ? "Hide Game" : "Play Game"}
           </Button>
         </div>
-        <MessageInput user={selectedUserId} />
+        <MessageInput onSendMessage={() => {}} />
       </div>
     </div>
   );
