@@ -4,7 +4,7 @@ import { LoadingSkeleton } from "@/components/layout/LoadingSkeleton";
 import { PostGrid } from "@/components/posts/PostGrid";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { MessageSquare } from "lucide-react";
 import { ChatArea } from "@/components/chat/ChatArea";
@@ -19,19 +19,17 @@ const Index = () => {
   const navigate = useNavigate();
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [showChat, setShowChat] = useState(false);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const { data: posts, isLoading } = useQuery({
     queryKey: ['feed-posts'],
     queryFn: async () => {
-      // First get users we follow
       const { data: following } = await supabase
         .from('follows')
         .select('following_id')
         .eq('follower_id', user?.id);
 
       const followingIds = following?.map(f => f.following_id) || [];
-      
-      // Include our own posts too
       const userIds = [...followingIds, user?.id];
 
       const { data } = await supabase
@@ -74,17 +72,16 @@ const Index = () => {
               <MessageSquare className="h-5 w-5" />
             </Button>
           ) : (
-            <Sheet>
-              <SheetTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="text-primary hover:text-primary/80"
-                >
-                  <MessageSquare className="h-5 w-5" />
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="right" className="p-0 w-[400px]">
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-primary hover:text-primary/80"
+                onClick={() => setIsDialogOpen(true)}
+              >
+                <MessageSquare className="h-5 w-5" />
+              </Button>
+              <DialogContent className="max-w-4xl h-[80vh] p-0">
                 <div className="flex h-full">
                   {!showChat ? (
                     <div className="w-full p-4">
@@ -104,8 +101,8 @@ const Index = () => {
                     />
                   )}
                 </div>
-              </SheetContent>
-            </Sheet>
+              </DialogContent>
+            </Dialog>
           )}
         </div>
 
