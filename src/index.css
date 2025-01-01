@@ -120,3 +120,27 @@
 ::-webkit-scrollbar-thumb {
   @apply bg-primary/20 rounded-full hover:bg-primary/30 transition-colors;
 }
+
+/* Enhanced Card Styles */
+.post-card {
+  @apply relative overflow-hidden rounded-xl transition-all duration-300;
+}
+
+.post-card-overlay {
+  @apply absolute inset-0 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300;
+}
+
+/* Enhanced Button Styles */
+.btn-gradient {
+  @apply bg-gradient-to-r from-primary to-purple-500 hover:from-primary/90 hover:to-purple-500/90 text-white transition-all duration-300;
+}
+
+/* Enhanced Text Styles */
+.text-gradient {
+  @apply bg-gradient-to-r from-primary to-purple-500 bg-clip-text text-transparent;
+}
+
+/* Enhanced Dialog Styles */
+.dialog-gradient {
+  @apply bg-gradient-to-br from-white/95 to-white/90 dark:from-gray-900/95 dark:to-gray-900/90 backdrop-blur-lg;
+}
