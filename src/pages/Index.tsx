@@ -11,11 +11,11 @@ import { ChatArea } from "@/components/chat/ChatArea";
 import { ContactList } from "@/components/chat/ContactList";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useMobile } from "@/hooks/use-mobile";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 const Index = () => {
   const { user, loading: authLoading } = useAuth();
-  const isMobile = useMobile();
+  const isMobile = useIsMobile();
   const navigate = useNavigate();
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [showChat, setShowChat] = useState(false);
