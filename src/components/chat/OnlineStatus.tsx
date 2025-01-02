@@ -1,30 +1,44 @@
 import { format } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
 
 interface OnlineStatusProps {
   userId: string;
 }
 
 export const OnlineStatus = ({ userId }: OnlineStatusProps) => {
-  const { data: profile } = useQuery({
+  const { user } = useAuth();
+
+  const { data: profile, isError } = useQuery({
     queryKey: ["profile", userId, "lastSeen"],
     queryFn: async () => {
-      if (!userId) return null;
+      if (!userId || !user) return null;
       
       const { data, error } = await supabase
         .from("profiles")
         .select("last_seen, is_online")
         .eq("id", userId)
-        .single();
+        .maybeSingle();
 
-      if (error) throw error;
+      if (error) {
+        console.error("Error fetching online status:", error);
+        return null;
+      }
+      
       return data;
     },
-    enabled: !!userId,
+    enabled: !!userId && !!user,
+    retry: 1,
   });
 
-  if (!profile?.last_seen) return <span className="text-xs text-muted-foreground mt-1">Offline</span>;
+  if (isError || !profile) {
+    return <span className="text-xs text-muted-foreground mt-1">Status unavailable</span>;
+  }
+
+  if (!profile.last_seen) {
+    return <span className="text-xs text-muted-foreground mt-1">Offline</span>;
+  }
   
   const lastSeenDate = new Date(profile.last_seen);
   const now = new Date();
