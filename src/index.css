@@ -144,3 +144,18 @@
 .dialog-gradient {
   @apply bg-gradient-to-br from-white/95 to-white/90 dark:from-gray-900/95 dark:to-gray-900/90 backdrop-blur-lg;
 }
+
+/* Mobile Optimizations */
+@media (max-width: 768px) {
+  .mobile-nav {
+    @apply fixed bottom-0 left-0 right-0 bg-gradient-card border-t z-50;
+  }
+  
+  .mobile-content {
+    @apply pb-16;
+  }
+  
+  .mobile-dialog {
+    @apply !p-0 !m-0 !h-screen !w-screen !max-w-none;
+  }
+}

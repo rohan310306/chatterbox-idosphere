@@ -67,8 +67,11 @@ const Index = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-blue-50 to-purple-100 dark:from-purple-900 dark:via-gray-900 dark:to-purple-950 transition-colors duration-300">
-      <div className="max-w-4xl mx-auto pt-6 px-4 relative space-y-8">
+    <div className="min-h-screen bg-gradient-snow transition-colors duration-300">
+      <div className={cn(
+        "mx-auto pt-6 px-4 relative space-y-8",
+        isMobile ? "max-w-full pb-20" : "max-w-4xl md:pl-24"
+      )}>
         <FeedHeader
           onRefresh={handleRefreshFeed}
           onViewChange={() => setView(view === 'grid' ? 'list' : 'grid')}
@@ -83,7 +86,7 @@ const Index = () => {
           {posts?.map((post) => (
             <div 
               key={post.id} 
-              className="group bg-white dark:bg-gray-800 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1"
+              className="group bg-gradient-card rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1"
             >
               <PostGrid posts={[post]} />
               <PostActions postId={post.id} />

@@ -1,6 +1,7 @@
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ChatArea } from "@/components/chat/ChatArea";
 import { ContactList } from "@/components/chat/ContactList";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 
 interface ChatDialogProps {
   isOpen: boolean;
@@ -23,10 +24,13 @@ export const ChatDialog = ({
 }: ChatDialogProps) => {
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-5xl h-[90vh] p-0">
+      <DialogContent className="max-w-5xl h-[90vh] p-0 bg-gradient-card">
+        <VisuallyHidden>
+          <DialogTitle>Chat</DialogTitle>
+        </VisuallyHidden>
         <div className="flex h-full">
           {!showChat ? (
-            <div className="w-full p-4 bg-gradient-card">
+            <div className="w-full p-4">
               <ContactList
                 selectedUserId={selectedUserId}
                 onSelectUser={onSelectUser}
