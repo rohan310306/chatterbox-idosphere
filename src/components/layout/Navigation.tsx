@@ -15,12 +15,17 @@ export const Navigation = () => {
 
   const handleMessageClick = (e: React.MouseEvent) => {
     e.preventDefault();
-    if (location.pathname === '/contacts') {
-      // If already on contacts page, just show chat
-      navigate('/contacts', { state: { showChat: true } });
-    } else {
-      // Otherwise navigate to contacts with chat showing
+    if (isMobile) {
+      // On mobile, directly navigate to contacts with chat showing
       navigate('/contacts', { state: { showChat: true, from: location.pathname } });
+    } else {
+      // On desktop, show chat dialog if already on contacts page
+      if (location.pathname === '/contacts') {
+        navigate('/contacts', { state: { showChat: true } });
+      } else {
+        // Otherwise navigate to contacts with chat showing
+        navigate('/contacts', { state: { showChat: true, from: location.pathname } });
+      }
     }
   };
 
