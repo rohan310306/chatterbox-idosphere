@@ -9,10 +9,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const mounted = useRef(true);
+  const updateInProgress = useRef(false);
 
   const updateUserStatus = async (userId: string, isOnline: boolean, retryCount = 3) => {
-    if (!mounted.current) return;
-
+    if (!mounted.current || updateInProgress.current) return;
+    
+    updateInProgress.current = true;
+    
     try {
       const { error } = await supabase
         .from('profiles')
@@ -25,9 +28,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (error) {
         console.error('Error updating user status:', error);
         
-        // Retry logic for network errors
         if (error.message.includes('Failed to fetch') && retryCount > 0) {
-          await new Promise(resolve => setTimeout(resolve, 1000)); // Wait 1 second
+          await new Promise(resolve => setTimeout(resolve, 1000 * (4 - retryCount))); // Exponential backoff
+          updateInProgress.current = false;
           return updateUserStatus(userId, isOnline, retryCount - 1);
         }
 
@@ -48,6 +51,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           description: "Failed to update online status. Please check your internet connection.",
         });
       }
+    } finally {
+      updateInProgress.current = false;
     }
   };
 
@@ -102,7 +107,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const cleanup = async () => {
         if (user) {
           try {
-            // Set offline status before unsubscribing
+            updateInProgress.current = false; // Reset the flag before final update
             await updateUserStatus(user.id, false);
           } finally {
             if (authSubscription) {
