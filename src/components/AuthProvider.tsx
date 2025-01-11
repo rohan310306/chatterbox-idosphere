@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from 'react';
 import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { AuthContext } from '@/lib/auth';
-import { useToast } from "@/components/ui/use-toast";
+import { useToast } from "@/hooks/use-toast";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -18,6 +18,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     
     try {
       const { data: { session } } = await supabase.auth.getSession();
+      
       if (!session?.access_token) {
         console.error('No valid session found');
         updateInProgress.current = false;
@@ -38,8 +39,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (error.message.includes('Failed to fetch') && retryCount > 0) {
           const backoffTime = Math.min(1000 * Math.pow(2, 3 - retryCount) + Math.random() * 1000, 10000);
           setTimeout(() => {
-            updateInProgress.current = false;
-            updateUserStatus(userId, isOnline, retryCount - 1);
+            if (mounted.current) {
+              updateInProgress.current = false;
+              updateUserStatus(userId, isOnline, retryCount - 1);
+            }
           }, backoffTime);
           return;
         }
