@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { AuthContext } from '@/lib/auth';
@@ -8,8 +8,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const mounted = useRef(true);
 
-  const updateUserStatus = async (userId: string, isOnline: boolean) => {
+  const updateUserStatus = async (userId: string, isOnline: boolean, retryCount = 3) => {
+    if (!mounted.current) return;
+
     try {
       const { error } = await supabase
         .from('profiles')
@@ -21,42 +24,58 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (error) {
         console.error('Error updating user status:', error);
-        toast({
-          variant: "destructive",
-          title: "Error updating status",
-          description: "Your online status might not be accurate",
-        });
+        
+        // Retry logic for network errors
+        if (error.message.includes('Failed to fetch') && retryCount > 0) {
+          await new Promise(resolve => setTimeout(resolve, 1000)); // Wait 1 second
+          return updateUserStatus(userId, isOnline, retryCount - 1);
+        }
+
+        if (mounted.current) {
+          toast({
+            variant: "destructive",
+            title: "Error updating status",
+            description: "Your online status might not be accurate. Please check your connection.",
+          });
+        }
       }
     } catch (error) {
       console.error('Error in updateUserStatus:', error);
+      if (mounted.current) {
+        toast({
+          variant: "destructive",
+          title: "Connection Error",
+          description: "Failed to update online status. Please check your internet connection.",
+        });
+      }
     }
   };
 
   useEffect(() => {
-    let isSubscribed = true;
+    let authSubscription: { unsubscribe: () => void } | null = null;
 
-    // Check active sessions and sets the user
     const initAuth = async () => {
       try {
         const { data: { session } } = await supabase.auth.getSession();
         
-        if (isSubscribed) {
+        if (mounted.current) {
           setUser(session?.user ?? null);
           
-          // Update last_seen for the user if they're logged in
           if (session?.user) {
             await updateUserStatus(session.user.id, true);
           }
         }
       } catch (error) {
         console.error('Error initializing auth:', error);
-        toast({
-          variant: "destructive",
-          title: "Authentication Error",
-          description: "There was a problem connecting to the service",
-        });
+        if (mounted.current) {
+          toast({
+            variant: "destructive",
+            title: "Authentication Error",
+            description: "There was a problem connecting to the service",
+          });
+        }
       } finally {
-        if (isSubscribed) {
+        if (mounted.current) {
           setLoading(false);
         }
       }
@@ -64,32 +83,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     initAuth();
 
-    // Listen for changes on auth state (logged in, signed out, etc.)
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
-      if (isSubscribed) {
+      if (mounted.current) {
         setUser(session?.user ?? null);
         setLoading(false);
 
-        // Update user status when auth state changes
         if (session?.user) {
           await updateUserStatus(session.user.id, true);
         }
       }
     });
 
-    // Cleanup function to mark user as offline
+    authSubscription = subscription;
+
     return () => {
-      isSubscribed = false;
+      mounted.current = false;
       
       const cleanup = async () => {
         if (user) {
           try {
+            // Set offline status before unsubscribing
             await updateUserStatus(user.id, false);
           } finally {
-            subscription.unsubscribe();
+            if (authSubscription) {
+              authSubscription.unsubscribe();
+            }
           }
-        } else {
-          subscription.unsubscribe();
+        } else if (authSubscription) {
+          authSubscription.unsubscribe();
         }
       };
       
