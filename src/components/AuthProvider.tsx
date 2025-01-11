@@ -17,6 +17,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     updateInProgress.current = true;
     
     try {
+      const { data: session } = await supabase.auth.getSession();
+      if (!session?.session?.access_token) {
+        console.error('No valid session found');
+        return;
+      }
+
       const { error } = await supabase
         .from('profiles')
         .update({ 
@@ -65,10 +71,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const initAuth = async () => {
       try {
-        const { data: { session } } = await supabase.auth.getSession();
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
         
+        if (sessionError) {
+          console.error('Session error:', sessionError);
+          throw sessionError;
+        }
+
         if (mounted.current) {
           setUser(session?.user ?? null);
+          setLoading(false);
           
           if (session?.user) {
             await updateUserStatus(session.user.id, true);
@@ -77,22 +89,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } catch (error) {
         console.error('Error initializing auth:', error);
         if (mounted.current) {
+          setLoading(false);
           toast({
             variant: "destructive",
             title: "Authentication Error",
-            description: "There was a problem connecting to the service",
+            description: "There was a problem connecting to the service. Please try refreshing the page.",
           });
-        }
-      } finally {
-        if (mounted.current) {
-          setLoading(false);
         }
       }
     };
 
     initAuth();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (mounted.current) {
         setUser(session?.user ?? null);
         setLoading(false);
