@@ -22,39 +22,65 @@ const Index = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [view, setView] = useState<'grid' | 'list'>('list');
 
-  const { data: posts, isLoading, refetch } = useQuery({
+  const { data: posts, isLoading, refetch, error } = useQuery({
     queryKey: ['feed-posts'],
     queryFn: async () => {
-      const { data: following } = await supabase
-        .from('follows')
-        .select('following_id')
-        .eq('follower_id', user?.id);
+      try {
+        if (!user?.id) throw new Error('User not authenticated');
 
-      const followingIds = following?.map(f => f.following_id) || [];
-      const userIds = [...followingIds, user?.id];
+        const { data: following, error: followError } = await supabase
+          .from('follows')
+          .select('following_id')
+          .eq('follower_id', user.id);
 
-      const { data } = await supabase
-        .from('posts')
-        .select(`
-          *,
-          profiles!posts_user_id_fkey (username, avatar_url),
-          post_likes (user_id)
-        `)
-        .in('user_id', userIds)
-        .order('created_at', { ascending: false })
-        .limit(20);
+        if (followError) throw followError;
 
-      return data;
+        const followingIds = following?.map(f => f.following_id) || [];
+        const userIds = [...followingIds, user.id];
+
+        const { data, error: postsError } = await supabase
+          .from('posts')
+          .select(`
+            *,
+            profiles!posts_user_id_fkey (username, avatar_url),
+            post_likes (user_id)
+          `)
+          .in('user_id', userIds)
+          .order('created_at', { ascending: false })
+          .limit(20);
+
+        if (postsError) throw postsError;
+        return data;
+      } catch (err) {
+        console.error('Error fetching posts:', err);
+        toast({
+          title: "Error loading feed",
+          description: "Please try refreshing the page",
+          variant: "destructive",
+        });
+        throw err;
+      }
     },
-    enabled: !!user?.id
+    enabled: !!user?.id,
+    retry: 3,
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   });
 
   const handleRefreshFeed = async () => {
-    await refetch();
-    toast({
-      title: "Feed Refreshed! ✨",
-      description: "New content has been loaded for you.",
-    });
+    try {
+      await refetch();
+      toast({
+        title: "Feed Refreshed! ✨",
+        description: "New content has been loaded for you.",
+      });
+    } catch (err) {
+      console.error('Error refreshing feed:', err);
+      toast({
+        title: "Refresh failed",
+        description: "Please try again later",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleSelectUser = (userId: string) => {
@@ -64,6 +90,22 @@ const Index = () => {
 
   if (authLoading || isLoading) {
     return <LoadingSkeleton />;
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gradient-snow flex items-center justify-center">
+        <div className="text-center p-4">
+          <h2 className="text-xl font-semibold mb-2">Unable to load feed</h2>
+          <button
+            onClick={() => refetch()}
+            className="text-primary hover:text-primary/80 underline"
+          >
+            Try again
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (
