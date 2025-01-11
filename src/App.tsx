@@ -12,12 +12,14 @@ import Stories from "./pages/Stories";
 import ContactSearch from "./pages/ContactSearch";
 import Settings from "./pages/Settings";
 import { useAuth } from "./lib/auth";
+import { Loading } from "@/components/ui/loading";
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: 1,
       refetchOnWindowFocus: false,
+      staleTime: 5000,
     },
   },
 });
@@ -26,7 +28,11 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   
   if (loading) {
-    return <div>Loading...</div>;
+    return (
+      <div className="min-h-screen bg-gradient-snow flex items-center justify-center">
+        <Loading />
+      </div>
+    );
   }
   
   if (!user) {

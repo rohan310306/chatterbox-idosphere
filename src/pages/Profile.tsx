@@ -6,6 +6,7 @@ import { UserProfile } from "@/components/profile/UserProfile";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { Loading } from "@/components/ui/loading";
 
 const Profile = () => {
   const { userId } = useParams<{ userId: string }>();
@@ -15,7 +16,7 @@ const Profile = () => {
   const { data: profile, isLoading, error } = useQuery({
     queryKey: ["profile", userId],
     queryFn: async () => {
-      if (!userId) throw new Error("User ID is required");
+      if (!userId) return null;
       
       const { data, error } = await supabase
         .from("profiles")
@@ -28,13 +29,9 @@ const Profile = () => {
       return data;
     },
     enabled: !!userId,
-    meta: {
-      errorMessage: "Failed to load profile"
-    },
     retry: 1
   });
 
-  // Show error toast and navigate away if query fails
   if (error) {
     toast({
       title: "Error",
@@ -47,17 +44,8 @@ const Profile = () => {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto py-8">
-        <div className="flex items-center gap-4 mb-6">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-          <div className="h-8 w-48 bg-muted animate-pulse rounded" />
-        </div>
-        <div className="space-y-4">
-          <div className="h-40 bg-muted animate-pulse rounded" />
-          <div className="h-60 bg-muted animate-pulse rounded" />
-        </div>
+      <div className="min-h-screen bg-gradient-snow flex items-center justify-center">
+        <Loading />
       </div>
     );
   }
