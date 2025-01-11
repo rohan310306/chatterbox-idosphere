@@ -12,6 +12,7 @@ import { FeedHeader } from "@/components/feed/FeedHeader";
 import { EmptyFeed } from "@/components/feed/EmptyFeed";
 import { PostActions } from "@/components/feed/PostActions";
 import { ChatDialog } from "@/components/feed/ChatDialog";
+import { Loading } from "@/components/ui/loading";
 
 const Index = () => {
   const { user, loading: authLoading } = useAuth();
@@ -25,41 +26,39 @@ const Index = () => {
   const { data: posts, isLoading, refetch, error } = useQuery({
     queryKey: ['feed-posts'],
     queryFn: async () => {
-      try {
-        if (!user?.id) throw new Error('User not authenticated');
+      if (!user?.id) return null;
 
-        const { data: following, error: followError } = await supabase
-          .from('follows')
-          .select('following_id')
-          .eq('follower_id', user.id);
+      const { data: following } = await supabase
+        .from('follows')
+        .select('following_id')
+        .eq('follower_id', user.id);
 
-        if (followError) throw followError;
+      if (!following) return [];
 
-        const followingIds = following?.map(f => f.following_id) || [];
-        const userIds = [...followingIds, user.id];
+      const followingIds = following.map(f => f.following_id);
+      const userIds = [...followingIds, user.id];
 
-        const { data, error: postsError } = await supabase
-          .from('posts')
-          .select(`
-            *,
-            profiles!posts_user_id_fkey (username, avatar_url),
-            post_likes (user_id)
-          `)
-          .in('user_id', userIds)
-          .order('created_at', { ascending: false })
-          .limit(20);
+      const { data, error: postsError } = await supabase
+        .from('posts')
+        .select(`
+          *,
+          profiles!posts_user_id_fkey (username, avatar_url),
+          post_likes (user_id)
+        `)
+        .in('user_id', userIds)
+        .order('created_at', { ascending: false })
+        .limit(20);
 
-        if (postsError) throw postsError;
-        return data;
-      } catch (err) {
-        console.error('Error fetching posts:', err);
+      if (postsError) {
         toast({
           title: "Error loading feed",
           description: "Please try refreshing the page",
           variant: "destructive",
         });
-        throw err;
+        throw postsError;
       }
+
+      return data;
     },
     enabled: !!user?.id,
     retry: 3,
@@ -88,10 +87,23 @@ const Index = () => {
     setShowChat(true);
   };
 
-  if (authLoading || isLoading) {
+  // Show loading skeleton while authentication is being checked
+  if (authLoading) {
     return <LoadingSkeleton />;
   }
 
+  // Show loading component while posts are being fetched
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-snow">
+        <div className="container mx-auto py-8">
+          <Loading />
+        </div>
+      </div>
+    );
+  }
+
+  // Show error state
   if (error) {
     return (
       <div className="min-h-screen bg-gradient-snow flex items-center justify-center">
@@ -134,7 +146,7 @@ const Index = () => {
               <PostActions postId={post.id} />
             </div>
           ))}
-          {posts?.length === 0 && <EmptyFeed />}
+          {(!posts || posts.length === 0) && <EmptyFeed />}
         </div>
       </div>
 
