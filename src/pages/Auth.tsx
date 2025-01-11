@@ -23,33 +23,21 @@ export default function Auth() {
         navigate('/');
       } else if (event === 'SIGNED_OUT') {
         setAuthError(null);
+      } else if (event === 'USER_UPDATED' && !session) {
+        const errorMessage = 'Authentication failed. Please try again.';
+        setAuthError(errorMessage);
+        toast({
+          variant: "destructive",
+          title: "Authentication Error",
+          description: errorMessage
+        });
       }
     });
 
     return () => {
       subscription.unsubscribe();
     };
-  }, [user, navigate]);
-
-  const handleError = (error: AuthError) => {
-    console.error('Auth error:', error);
-    let errorMessage = 'An error occurred during authentication.';
-    
-    if (error.message.includes('Email not confirmed')) {
-      errorMessage = 'Please verify your email address before signing in.';
-    } else if (error.message.includes('Invalid login credentials')) {
-      errorMessage = 'Invalid email or password. Please check your credentials.';
-    } else if (error.message.includes('Email rate limit exceeded')) {
-      errorMessage = 'Too many attempts. Please try again later.';
-    }
-
-    setAuthError(errorMessage);
-    toast({
-      variant: "destructive",
-      title: "Authentication Error",
-      description: errorMessage
-    });
-  };
+  }, [user, navigate, toast]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">
@@ -83,7 +71,6 @@ export default function Auth() {
           }}
           providers={[]}
           theme="light"
-          onError={handleError}
         />
       </div>
     </div>
