@@ -29,7 +29,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         console.error('Error updating user status:', error);
         
         if (error.message.includes('Failed to fetch') && retryCount > 0) {
-          await new Promise(resolve => setTimeout(resolve, 1000 * (4 - retryCount))); // Exponential backoff
+          // Exponential backoff with jitter
+          const backoffTime = Math.min(1000 * Math.pow(2, 3 - retryCount) + Math.random() * 1000, 10000);
+          await new Promise(resolve => setTimeout(resolve, backoffTime));
           updateInProgress.current = false;
           return updateUserStatus(userId, isOnline, retryCount - 1);
         }
@@ -52,7 +54,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
       }
     } finally {
-      updateInProgress.current = false;
+      if (mounted.current) {
+        updateInProgress.current = false;
+      }
     }
   };
 
