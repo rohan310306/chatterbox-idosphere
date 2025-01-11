@@ -17,9 +17,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     updateInProgress.current = true;
     
     try {
-      const { data: session } = await supabase.auth.getSession();
-      if (!session?.session?.access_token) {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
         console.error('No valid session found');
+        updateInProgress.current = false;
         return;
       }
 
@@ -35,11 +36,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         console.error('Error updating user status:', error);
         
         if (error.message.includes('Failed to fetch') && retryCount > 0) {
-          // Exponential backoff with jitter
           const backoffTime = Math.min(1000 * Math.pow(2, 3 - retryCount) + Math.random() * 1000, 10000);
-          await new Promise(resolve => setTimeout(resolve, backoffTime));
-          updateInProgress.current = false;
-          return updateUserStatus(userId, isOnline, retryCount - 1);
+          setTimeout(() => {
+            updateInProgress.current = false;
+            updateUserStatus(userId, isOnline, retryCount - 1);
+          }, backoffTime);
+          return;
         }
 
         if (mounted.current) {
