@@ -1,3 +1,4 @@
+
 import { useAuth } from "@/lib/auth";
 import { Navigation } from "@/components/layout/Navigation";
 import { LoadingSkeleton } from "@/components/layout/LoadingSkeleton";
@@ -13,6 +14,7 @@ import { EmptyFeed } from "@/components/feed/EmptyFeed";
 import { PostActions } from "@/components/feed/PostActions";
 import { ChatDialog } from "@/components/feed/ChatDialog";
 import { Loading } from "@/components/ui/loading";
+import { Navigate } from "react-router-dom";
 
 const Index = () => {
   const { user, loading: authLoading } = useAuth();
@@ -23,19 +25,27 @@ const Index = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [view, setView] = useState<'grid' | 'list'>('list');
 
+  // If not authenticated and not loading, redirect to auth page
+  if (!authLoading && !user) {
+    return <Navigate to="/auth" />;
+  }
+
   const { data: posts, isLoading, refetch, error } = useQuery({
     queryKey: ['feed-posts'],
     queryFn: async () => {
       if (!user?.id) return null;
 
-      const { data: following } = await supabase
+      const { data: following, error: followingError } = await supabase
         .from('follows')
         .select('following_id')
         .eq('follower_id', user.id);
 
-      if (!following) return [];
+      if (followingError) {
+        console.error('Error fetching following:', followingError);
+        throw followingError;
+      }
 
-      const followingIds = following.map(f => f.following_id);
+      const followingIds = following?.map(f => f.following_id) || [];
       const userIds = [...followingIds, user.id];
 
       const { data, error: postsError } = await supabase
@@ -50,6 +60,7 @@ const Index = () => {
         .limit(20);
 
       if (postsError) {
+        console.error('Error fetching posts:', postsError);
         toast({
           title: "Error loading feed",
           description: "Please try refreshing the page",
@@ -61,8 +72,8 @@ const Index = () => {
       return data;
     },
     enabled: !!user?.id,
-    retry: 3,
-    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
+    retry: 2,
+    staleTime: 30000, // Consider data fresh for 30 seconds
   });
 
   const handleRefreshFeed = async () => {
@@ -89,14 +100,19 @@ const Index = () => {
 
   // Show loading skeleton while authentication is being checked
   if (authLoading) {
-    return <LoadingSkeleton />;
+    return (
+      <div className="min-h-screen bg-gradient-snow flex items-center justify-center">
+        <LoadingSkeleton />
+      </div>
+    );
   }
 
   // Show loading component while posts are being fetched
   if (isLoading) {
     return (
       <div className="min-h-screen bg-gradient-snow">
-        <div className="container mx-auto py-8">
+        <Navigation />
+        <div className="container mx-auto py-8 flex items-center justify-center">
           <Loading />
         </div>
       </div>
@@ -106,15 +122,18 @@ const Index = () => {
   // Show error state
   if (error) {
     return (
-      <div className="min-h-screen bg-gradient-snow flex items-center justify-center">
-        <div className="text-center p-4">
-          <h2 className="text-xl font-semibold mb-2">Unable to load feed</h2>
-          <button
-            onClick={() => refetch()}
-            className="text-primary hover:text-primary/80 underline"
-          >
-            Try again
-          </button>
+      <div className="min-h-screen bg-gradient-snow">
+        <Navigation />
+        <div className="flex items-center justify-center py-12">
+          <div className="text-center p-4">
+            <h2 className="text-xl font-semibold mb-2">Unable to load feed</h2>
+            <button
+              onClick={() => refetch()}
+              className="text-primary hover:text-primary/80 underline"
+            >
+              Try again
+            </button>
+          </div>
         </div>
       </div>
     );
