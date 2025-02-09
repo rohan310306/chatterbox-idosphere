@@ -12,20 +12,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const mounted = useRef(true);
   const updateInProgress = useRef(false);
 
-  const updateUserStatus = async (userId: string, isOnline: boolean, retryCount = 3) => {
+  const updateUserStatus = async (userId: string, isOnline: boolean) => {
     if (!mounted.current || updateInProgress.current) return;
     
     updateInProgress.current = true;
     
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      if (!session?.access_token) {
-        console.error('No valid session found');
-        updateInProgress.current = false;
-        return;
-      }
-
       const { error } = await supabase
         .from('profiles')
         .update({ 
@@ -36,16 +28,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (error) {
         console.error('Error updating user status:', error);
-        updateInProgress.current = false;
-        
-        if (error.message.includes('Failed to fetch') && retryCount > 0) {
-          setTimeout(() => {
-            if (mounted.current) {
-              updateUserStatus(userId, isOnline, retryCount - 1);
-            }
-          }, Math.min(1000 * (4 - retryCount), 5000));
-        }
-        return;
       }
     } catch (error) {
       console.error('Error in updateUserStatus:', error);
@@ -59,23 +41,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const initAuth = async () => {
       try {
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        const { data: { session } } = await supabase.auth.getSession();
         
-        if (sessionError) {
-          console.error('Session error:', sessionError);
-          setLoading(false);
-          return;
-        }
-
         if (mounted.current) {
           setUser(session?.user ?? null);
+          setLoading(false); // Set loading to false after getting initial session
           
           if (session?.user) {
             await updateUserStatus(session.user.id, true);
           }
-          
-          // Important: Set loading to false after handling the session
-          setLoading(false);
         }
       } catch (error) {
         console.error('Error initializing auth:', error);
@@ -85,8 +59,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
+    // Initialize auth immediately
     initAuth();
 
+    // Set up auth state change listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (mounted.current) {
         setUser(session?.user ?? null);
@@ -95,8 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           await updateUserStatus(session.user.id, true);
         }
         
-        // Important: Always update loading state after auth changes
-        setLoading(false);
+        setLoading(false); // Ensure loading is set to false after auth state changes
       }
     });
 

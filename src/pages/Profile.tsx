@@ -16,11 +16,14 @@ const Profile = () => {
   const { toast } = useToast();
   const { user } = useAuth();
 
-  const { data: profile, isLoading } = useQuery({
+  // If no userId provided, redirect to home
+  if (!userId) {
+    return <Navigate to="/" />;
+  }
+
+  const { data: profile, isLoading, error } = useQuery({
     queryKey: ["profile", userId],
     queryFn: async () => {
-      if (!userId) return null;
-      
       const { data, error } = await supabase
         .from("profiles")
         .select("*")
@@ -36,8 +39,25 @@ const Profile = () => {
     },
     enabled: !!userId,
     retry: 1,
-    staleTime: 30000, // Consider data fresh for 30 seconds
+    staleTime: 30000,
   });
+
+  // Handle error state
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gradient-snow">
+        <div className="container mx-auto py-8">
+          <div className="flex items-center gap-4 mb-6">
+            <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+            <h2 className="text-2xl font-bold">Error Loading Profile</h2>
+          </div>
+          <Button onClick={() => navigate("/")}>Return Home</Button>
+        </div>
+      </div>
+    );
+  }
 
   // Show loading component while profile is being fetched
   if (isLoading) {
@@ -48,10 +68,9 @@ const Profile = () => {
             <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
               <ArrowLeft className="h-5 w-5" />
             </Button>
-            <h2 className="text-2xl font-bold">Loading Profile...</h2>
-          </div>
-          <div className="flex items-center justify-center py-12">
-            <Loading />
+            <div className="flex items-center justify-center">
+              <Loading />
+            </div>
           </div>
         </div>
       </div>

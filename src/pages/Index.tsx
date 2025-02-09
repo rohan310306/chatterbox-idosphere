@@ -1,7 +1,6 @@
 
 import { useAuth } from "@/lib/auth";
 import { Navigation } from "@/components/layout/Navigation";
-import { LoadingSkeleton } from "@/components/layout/LoadingSkeleton";
 import { PostGrid } from "@/components/posts/PostGrid";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,18 +24,18 @@ const Index = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [view, setView] = useState<'grid' | 'list'>('list');
 
-  // Show loading skeleton only briefly while checking auth
+  // Immediately redirect if not authenticated and not loading
+  if (!authLoading && !user) {
+    return <Navigate to="/auth" />;
+  }
+
+  // Show loading state only while checking auth
   if (authLoading) {
     return (
       <div className="min-h-screen bg-gradient-snow flex items-center justify-center">
         <Loading />
       </div>
     );
-  }
-
-  // If not authenticated, redirect to auth page
-  if (!user) {
-    return <Navigate to="/auth" />;
   }
 
   const { data: posts, isLoading, refetch, error } = useQuery({
@@ -82,7 +81,7 @@ const Index = () => {
     },
     enabled: !!user?.id,
     retry: 2,
-    staleTime: 30000, // Consider data fresh for 30 seconds
+    staleTime: 30000,
   });
 
   const handleRefreshFeed = async () => {
