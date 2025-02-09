@@ -1,3 +1,4 @@
+
 import { useEffect, useState, useRef } from 'react';
 import { User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
@@ -119,8 +120,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     authSubscription = subscription;
 
+    // Set up automatic status updates and cleanup
+    const statusInterval = setInterval(() => {
+      if (user?.id) {
+        updateUserStatus(user.id, true);
+      }
+    }, 60000); // Update status every minute
+
+    // Handle page visibility changes
+    const handleVisibilityChange = () => {
+      if (user?.id) {
+        updateUserStatus(user.id, !document.hidden);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    // Cleanup function
     return () => {
       mounted.current = false;
+      clearInterval(statusInterval);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       
       const cleanup = async () => {
         if (user) {

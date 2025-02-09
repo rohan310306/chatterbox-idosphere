@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -11,6 +12,7 @@ import { ContactProfile } from "@/components/chat/ContactProfile";
 import { CameraDialog } from "@/components/chat/CameraDialog";
 import { Button } from "@/components/ui/button";
 import { Camera, ArrowLeft } from "lucide-react";
+import { Loading } from "@/components/ui/loading";
 
 const ContactSearch = () => {
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
@@ -21,7 +23,7 @@ const ContactSearch = () => {
   const [showChat, setShowChat] = useState(location.state?.showChat || false);
   const [showCamera, setShowCamera] = useState(false);
 
-  const { data: selectedUserProfile } = useQuery({
+  const { data: selectedUserProfile, isLoading: profileLoading } = useQuery({
     queryKey: ['selected-user', selectedUserId],
     queryFn: async () => {
       if (!selectedUserId) return null;
@@ -77,10 +79,18 @@ const ContactSearch = () => {
               />
 
               {selectedUserProfile && !isMobile && (
-                <ContactProfile
-                  profile={selectedUserProfile}
-                  onMessage={handleMessage}
-                />
+                <div className="mt-6 animate-in fade-in slide-in-from-bottom-4">
+                  {profileLoading ? (
+                    <div className="flex justify-center p-4">
+                      <Loading />
+                    </div>
+                  ) : (
+                    <ContactProfile
+                      profile={selectedUserProfile}
+                      onMessage={handleMessage}
+                    />
+                  )}
+                </div>
               )}
             </div>
           </div>
