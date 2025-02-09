@@ -25,8 +25,17 @@ const Index = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [view, setView] = useState<'grid' | 'list'>('list');
 
-  // If not authenticated and not loading, redirect to auth page
-  if (!authLoading && !user) {
+  // Show loading skeleton only briefly while checking auth
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-snow flex items-center justify-center">
+        <Loading />
+      </div>
+    );
+  }
+
+  // If not authenticated, redirect to auth page
+  if (!user) {
     return <Navigate to="/auth" />;
   }
 
@@ -97,15 +106,6 @@ const Index = () => {
     setSelectedUserId(userId);
     setShowChat(true);
   };
-
-  // Show loading skeleton while authentication is being checked
-  if (authLoading) {
-    return (
-      <div className="min-h-screen bg-gradient-snow flex items-center justify-center">
-        <LoadingSkeleton />
-      </div>
-    );
-  }
 
   // Show loading component while posts are being fetched
   if (isLoading) {

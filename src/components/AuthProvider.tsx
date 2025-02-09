@@ -36,35 +36,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (error) {
         console.error('Error updating user status:', error);
+        updateInProgress.current = false;
         
         if (error.message.includes('Failed to fetch') && retryCount > 0) {
-          const backoffTime = Math.min(1000 * Math.pow(2, 3 - retryCount) + Math.random() * 1000, 10000);
           setTimeout(() => {
             if (mounted.current) {
-              updateInProgress.current = false;
               updateUserStatus(userId, isOnline, retryCount - 1);
             }
-          }, backoffTime);
-          return;
+          }, Math.min(1000 * (4 - retryCount), 5000));
         }
-
-        if (mounted.current) {
-          toast({
-            variant: "destructive",
-            title: "Error updating status",
-            description: "Your online status might not be accurate. Please check your connection.",
-          });
-        }
+        return;
       }
     } catch (error) {
       console.error('Error in updateUserStatus:', error);
-      if (mounted.current) {
-        toast({
-          variant: "destructive",
-          title: "Connection Error",
-          description: "Failed to update online status. Please check your internet connection.",
-        });
-      }
     } finally {
       if (mounted.current) {
         updateInProgress.current = false;
@@ -73,34 +57,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    let authSubscription: { unsubscribe: () => void } | null = null;
-
     const initAuth = async () => {
       try {
         const { data: { session }, error: sessionError } = await supabase.auth.getSession();
         
         if (sessionError) {
           console.error('Session error:', sessionError);
-          throw sessionError;
+          setLoading(false);
+          return;
         }
 
         if (mounted.current) {
           setUser(session?.user ?? null);
-          setLoading(false);
           
           if (session?.user) {
             await updateUserStatus(session.user.id, true);
           }
+          
+          // Important: Set loading to false after handling the session
+          setLoading(false);
         }
       } catch (error) {
         console.error('Error initializing auth:', error);
         if (mounted.current) {
           setLoading(false);
-          toast({
-            variant: "destructive",
-            title: "Authentication Error",
-            description: "There was a problem connecting to the service. Please try refreshing the page.",
-          });
         }
       }
     };
@@ -110,22 +90,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (mounted.current) {
         setUser(session?.user ?? null);
-        setLoading(false);
-
+        
         if (session?.user) {
           await updateUserStatus(session.user.id, true);
         }
+        
+        // Important: Always update loading state after auth changes
+        setLoading(false);
       }
     });
 
-    authSubscription = subscription;
-
-    // Set up automatic status updates and cleanup
+    // Set up automatic status updates
     const statusInterval = setInterval(() => {
       if (user?.id) {
         updateUserStatus(user.id, true);
       }
-    }, 60000); // Update status every minute
+    }, 60000);
 
     // Handle page visibility changes
     const handleVisibilityChange = () => {
@@ -136,28 +116,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
-    // Cleanup function
     return () => {
       mounted.current = false;
       clearInterval(statusInterval);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       
-      const cleanup = async () => {
-        if (user) {
-          try {
-            updateInProgress.current = false; // Reset the flag before final update
-            await updateUserStatus(user.id, false);
-          } finally {
-            if (authSubscription) {
-              authSubscription.unsubscribe();
-            }
-          }
-        } else if (authSubscription) {
-          authSubscription.unsubscribe();
-        }
-      };
-      
-      cleanup();
+      if (user?.id) {
+        updateUserStatus(user.id, false);
+      }
+      if (subscription) {
+        subscription.unsubscribe();
+      }
     };
   }, [user]);
 
