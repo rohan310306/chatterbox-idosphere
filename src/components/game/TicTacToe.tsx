@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,14 +17,20 @@ export const TicTacToe = ({ gameId, opponentId, onClose }: TicTacToeProps) => {
   const { toast } = useToast();
   const [game, setGame] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [channel, setChannel] = useState<any>(null);
 
   useEffect(() => {
     if (!gameId && opponentId) {
       createGame();
     } else if (gameId) {
       loadGame();
-      subscribeToGame();
     }
+
+    return () => {
+      if (channel) {
+        channel.unsubscribe();
+      }
+    };
   }, [gameId, opponentId]);
 
   const createGame = async () => {
@@ -35,15 +42,25 @@ export const TicTacToe = ({ gameId, opponentId, onClose }: TicTacToeProps) => {
           player2_id: opponentId,
           current_turn: user?.id,
           status: "in_progress",
-          board: Array(9).fill(null)
+          board: Array(9).fill(null),
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
         })
         .select()
         .single();
 
       if (error) throw error;
+      
       setGame(data);
       setLoading(false);
+      subscribeToGame(data.id);
+      
+      toast({
+        title: "Game created",
+        description: "Game started successfully!",
+      });
     } catch (error) {
+      console.error('Error creating game:', error);
       toast({
         variant: "destructive",
         title: "Error",
@@ -61,9 +78,12 @@ export const TicTacToe = ({ gameId, opponentId, onClose }: TicTacToeProps) => {
         .single();
 
       if (error) throw error;
+      
       setGame(data);
       setLoading(false);
+      subscribeToGame(gameId);
     } catch (error) {
+      console.error('Error loading game:', error);
       toast({
         variant: "destructive",
         title: "Error",
@@ -72,30 +92,59 @@ export const TicTacToe = ({ gameId, opponentId, onClose }: TicTacToeProps) => {
     }
   };
 
-  const subscribeToGame = () => {
-    const channel = supabase
-      .channel(`game_${gameId}`)
+  const subscribeToGame = (id: string) => {
+    console.log('Subscribing to game:', id);
+    
+    const newChannel = supabase
+      .channel(`game_${id}`)
       .on(
-        "postgres_changes",
+        'postgres_changes',
         {
-          event: "UPDATE",
-          schema: "public",
-          table: "games",
-          filter: `id=eq.${gameId}`,
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'games',
+          filter: `id=eq.${id}`,
         },
         (payload) => {
+          console.log('Game updated:', payload);
           setGame(payload.new);
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        console.log('Subscription status:', status);
+        if (status === 'SUBSCRIBED') {
+          toast({
+            title: "Connected",
+            description: "Real-time updates enabled",
+          });
+        }
+      });
 
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    setChannel(newChannel);
   };
 
   const makeMove = async (index: number) => {
     if (!user?.id || !game) return;
+
+    // Check if it's the player's turn
+    if (game.current_turn !== user.id) {
+      toast({
+        variant: "destructive",
+        title: "Not your turn",
+        description: "Please wait for your opponent",
+      });
+      return;
+    }
+
+    // Check if the cell is already occupied
+    if (game.board[index] !== null) {
+      toast({
+        variant: "destructive",
+        title: "Invalid move",
+        description: "This cell is already occupied",
+      });
+      return;
+    }
 
     const newBoard = [...game.board];
     newBoard[index] = game.player1_id === user.id ? "X" : "O";
@@ -108,19 +157,18 @@ export const TicTacToe = ({ gameId, opponentId, onClose }: TicTacToeProps) => {
         .from("games")
         .update({
           board: newBoard,
-          current_turn:
-            game.player1_id === user.id ? game.player2_id : game.player1_id,
+          current_turn: game.player1_id === user.id ? game.player2_id : game.player1_id,
           status: winner || isDraw ? "completed" : "in_progress",
-          winner_id: winner
-            ? game.player1_id === user.id
-              ? game.player1_id
-              : game.player2_id
-            : null,
+          winner_id: winner ? user.id : null,
+          updated_at: new Date().toISOString()
         })
         .eq("id", game.id);
 
       if (error) throw error;
+
+      // Don't need to setGame here as the subscription will handle it
     } catch (error) {
+      console.error('Error making move:', error);
       toast({
         variant: "destructive",
         title: "Error",
@@ -164,7 +212,7 @@ export const TicTacToe = ({ gameId, opponentId, onClose }: TicTacToeProps) => {
   }
 
   return (
-    <div className="p-4 bg-gradient-to-br from-purple-50 to-indigo-50 dark:from-purple-900 dark:to-indigo-900 rounded-lg shadow-xl">
+    <div className="p-4 bg-gradient-card rounded-lg shadow-lg">
       <GameStatus
         status={game.status}
         winnerId={game.winner_id}
