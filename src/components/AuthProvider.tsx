@@ -32,57 +32,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       console.error('Error in updateUserStatus:', error);
     } finally {
-      if (mounted.current) {
-        updateInProgress.current = false;
-      }
+      updateInProgress.current = false;
     }
   };
 
   useEffect(() => {
-    const initAuth = async () => {
-      try {
-        const { data: { session } } = await supabase.auth.getSession();
-        
-        if (mounted.current) {
-          setUser(session?.user ?? null);
-          setLoading(false); // Set loading to false after getting initial session
-          
-          if (session?.user) {
-            await updateUserStatus(session.user.id, true);
-          }
-        }
-      } catch (error) {
-        console.error('Error initializing auth:', error);
-        if (mounted.current) {
-          setLoading(false);
-        }
-      }
-    };
-
-    // Initialize auth immediately
-    initAuth();
-
-    // Set up auth state change listener
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (mounted.current) {
-        setUser(session?.user ?? null);
-        
-        if (session?.user) {
-          await updateUserStatus(session.user.id, true);
-        }
-        
-        setLoading(false); // Ensure loading is set to false after auth state changes
+    // Get initial session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+      setLoading(false);
+      
+      if (session?.user) {
+        updateUserStatus(session.user.id, true);
       }
     });
 
-    // Set up automatic status updates
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (mounted.current) {
+        console.log('Auth state changed:', event, session?.user?.id);
+        setUser(session?.user ?? null);
+        
+        // Update user status if logged in
+        if (session?.user) {
+          updateUserStatus(session.user.id, true);
+        }
+        
+        // Always set loading to false after auth state change
+        setLoading(false);
+      }
+    });
+
+    // Set up presence updates
     const statusInterval = setInterval(() => {
       if (user?.id) {
         updateUserStatus(user.id, true);
       }
     }, 60000);
 
-    // Handle page visibility changes
+    // Handle visibility changes
     const handleVisibilityChange = () => {
       if (user?.id) {
         updateUserStatus(user.id, !document.hidden);
@@ -91,6 +79,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
+    // Cleanup
     return () => {
       mounted.current = false;
       clearInterval(statusInterval);
@@ -99,9 +88,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (user?.id) {
         updateUserStatus(user.id, false);
       }
-      if (subscription) {
-        subscription.unsubscribe();
-      }
+      subscription.unsubscribe();
     };
   }, [user]);
 
