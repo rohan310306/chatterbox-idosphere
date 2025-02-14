@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { generateKeyPair, encryptMessage } from "@/utils/encryption";
 
@@ -31,7 +32,8 @@ export const createMessage = async ({
       user_id: currentUserId,
       status: 'sent',
       file_url: fileUrl,
-      group_id: null
+      group_id: null,
+      created_at: new Date().toISOString() // Add timestamp
     }]);
 
   if (messageError) {

@@ -1,3 +1,4 @@
+
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { createMessage } from "@/utils/messageUtils";
@@ -31,11 +32,10 @@ export const useMessageHandler = ({
       console.log('Attempting to send message to:', selectedUserId);
 
       // First ensure contact exists
-      const { data: existingContact, error: contactCheckError } = await supabase
+      const { data: existingContacts, error: contactCheckError } = await supabase
         .from('contacts')
-        .select()
-        .eq('user_id', currentUserId)
-        .eq('contact_id', selectedUserId)
+        .select('*')
+        .or(`and(user_id.eq.${currentUserId},contact_id.eq.${selectedUserId}),and(user_id.eq.${selectedUserId},contact_id.eq.${currentUserId})`)
         .maybeSingle();
 
       if (contactCheckError) {
@@ -43,13 +43,14 @@ export const useMessageHandler = ({
         throw new Error('Failed to check contact');
       }
 
-      if (!existingContact) {
+      if (!existingContacts) {
+        // Create bidirectional contact relationship
         const { error: contactError } = await supabase
           .from('contacts')
-          .insert([{ 
-            user_id: currentUserId, 
-            contact_id: selectedUserId 
-          }]);
+          .insert([
+            { user_id: currentUserId, contact_id: selectedUserId },
+            { user_id: selectedUserId, contact_id: currentUserId }
+          ]);
 
         if (contactError) {
           console.error('Error creating contact:', contactError);
