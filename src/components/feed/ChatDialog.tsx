@@ -1,7 +1,9 @@
+
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ChatArea } from "@/components/chat/ChatArea";
 import { ContactList } from "@/components/chat/ContactList";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
+import { AIChatDialog } from "@/components/chat/AIChatDialog";
 
 interface ChatDialogProps {
   isOpen: boolean;
@@ -31,6 +33,9 @@ export const ChatDialog = ({
         <div className="flex h-full">
           {!showChat ? (
             <div className="w-full p-4">
+              <div className="flex justify-end mb-4">
+                <AIChatDialog />
+              </div>
               <ContactList
                 selectedUserId={selectedUserId}
                 onSelectUser={onSelectUser}
