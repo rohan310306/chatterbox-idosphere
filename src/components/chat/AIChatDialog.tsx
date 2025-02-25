@@ -30,7 +30,12 @@ export const AIChatDialog = () => {
         temperature: 0.7,
       });
 
-      setResponse(result[0].generated_text);
+      // Handle both array and single result formats
+      const generatedText = Array.isArray(result) 
+        ? result[0].text 
+        : result.text;
+
+      setResponse(generatedText);
     } catch (error) {
       console.error("AI chat error:", error);
       toast({
